@@ -15,7 +15,7 @@ Interactive study tools on how AI works: an overview of AI, tokens and context w
 - [Overview of Artificial Intelligence](https://jjirik77.github.io/ai_labs/ai_overview.html)
 - [AI Tokens & Context Windows](https://jjirik77.github.io/ai_labs/ai_tokens.html)
 - [Computer Vision: Pixels to OCR](https://jjirik77.github.io/ai_labs/ocr.html)
-- [AI Ethics Learning Tool](https://jjirik77.github.io/ai_labs/ai_ethics.html)
+- [Anatomy of an AI Decision](https://jjirik77.github.io/ai_labs/ai_ethics.html)
 
 ## How to use
 
