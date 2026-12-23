@@ -1,0 +1,1882 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-spacing="standard" data-motion="standard" style="font-size:100%">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tokens &amp; Context Windows — Interactive AI Lesson</title>
+<meta name="description" content="A unified, fully offline interactive lesson on LLM tokenization, Byte-Pair Encoding (BPE), context windows, API token economics, and strategies for managing token limits." />
+<meta property="og:title" content="Tokens &amp; Context Windows — Interactive AI Lesson" />
+<meta property="og:description" content="Explore how language models split text into tokens, step through BPE merges, test sliding context windows, and master strategies to beat token limits—100% offline." />
+<style>
+  /* ========= TOKENS & THEMES (100% OFFLINE SYSTEM STACK) ========= */
+  :root {
+    --font-display: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+    --bg: #F7F8FC;
+    --surface: #FFFFFF;
+    --subtle: #ECEFF8;
+    --border: #C9D0E3;
+    --border-strong: #55617D;
+
+    --ink: #111626;
+    --muted: #424C66;
+
+    --accent: #2442A6;
+    --accent-hover: #1A3180;
+    --accent-btn: #2442A6;
+    --accent-btn-hover: #1A3180;
+    --accent-btn-ink: #FFFFFF;
+    --accent-soft: #E6ECFC;
+
+    --copper: #9C4A12;
+    --copper-btn: #A84D12;
+    --copper-soft: #FAEDE3;
+
+    --teal: #0F635C;
+    --teal-soft: #E1F2F0;
+
+    --slate-tok: #3B4664;
+    --slate-soft: #EBEEF5;
+
+    --ok: #136140;
+    --ok-soft: #E3F3EC;
+    --err: #9B2242;
+    --err-soft: #FBE9EE;
+    --focus: #2442A6;
+
+    --radius: 14px;
+    --radius-sm: 9px;
+    --shadow-sm: 0 2px 10px rgba(17, 22, 38, 0.05);
+    --shadow-md: 0 12px 30px rgba(17, 22, 38, 0.08);
+    --shadow: var(--shadow-sm);
+    --line: 1.64;
+    --para-gap: 0.95rem;
+    --maxw: 1120px;
+  }
+
+  html[data-theme="dark"] {
+    --bg: #0B0F19;
+    --surface: #131A2B;
+    --subtle: #1B243B;
+    --border: #313E5C;
+    --border-strong: #8496BE;
+
+    --ink: #EEF2FA;
+    --muted: #B6C2DC;
+
+    --accent: #8FABFF;
+    --accent-hover: #B2C6FF;
+    --accent-btn: #2C50C7;
+    --accent-btn-hover: #2240A4;
+    --accent-btn-ink: #FFFFFF;
+    --accent-soft: #1B2B57;
+
+    --copper: #F5B080;
+    --copper-btn: #A84D12;
+    --copper-soft: #382213;
+
+    --teal: #6FD6CC;
+    --teal-soft: #123330;
+
+    --slate-tok: #C7D1EA;
+    --slate-soft: #222C45;
+
+    --ok: #78D6A4;
+    --ok-soft: #143223;
+    --err: #F599B2;
+    --err-soft: #3D1824;
+    --focus: #8FABFF;
+
+    --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.42);
+    --shadow: var(--shadow-sm);
+  }
+
+  html[data-spacing="relaxed"] { --line: 1.88; --para-gap: 1.25rem; letter-spacing: 0.014em; }
+
+  html[data-motion="reduced"] *,
+  html[data-motion="reduced"] *::before,
+  html[data-motion="reduced"] *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html[data-motion="standard"] *,
+    html[data-motion="standard"] *::before,
+    html[data-motion="standard"] *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height: var(--line);
+    min-height: 100vh;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display); font-weight: 700; line-height: 1.15;
+    letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; margin: 0;
+  }
+  h4 { font-family: var(--font-sans); font-weight: 700; margin: 0; color: var(--ink); }
+  p { margin: 0 0 var(--para-gap) 0; }
+  p:last-child { margin-bottom: 0; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+  .skip-link {
+    position: absolute; left: -9999px; top: 0;
+    background: var(--accent-btn); color: var(--accent-btn-ink);
+    padding: 0.85rem 1.25rem; font-weight: 700; z-index: 9999; border-radius: 0 0 var(--radius-sm) 0;
+    text-decoration: none;
+  }
+  .skip-link:focus { left: 0; outline: 3px solid var(--focus); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  /* ========= TOPBAR & CONTROLS (MATCHING PREVIOUS MODULES) ========= */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--surface); border-bottom: 1px solid var(--border); box-shadow: var(--shadow-sm);
+  }
+  .topbar-inner {
+    max-width: var(--maxw); margin: 0 auto; padding: 0.55rem 1.25rem;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.55rem;
+  }
+  .topbar-actions { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+
+  .access-panel { border-top: 1px solid var(--border); background: var(--subtle); }
+  .access-panel[hidden] { display: none; }
+  .access-inner {
+    max-width: var(--maxw); margin: 0 auto; padding: 0.85rem 1.25rem;
+    display: flex; flex-wrap: wrap; gap: 0.9rem 1.4rem; align-items: center;
+  }
+  .access-group { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+  .access-label {
+    font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600;
+    letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-right: 0.25rem;
+  }
+
+  .progress-wrap { height: 3px; background: var(--subtle); width: 100%; overflow: hidden; }
+  .progress-fill { height: 100%; width: 14.3%; background: var(--accent); transition: width 240ms ease; }
+
+  /* ========= SHELL, HERO & NAV TABS ========= */
+  .shell { max-width: var(--maxw); margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  .hero {
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 2rem; align-items: center; padding-bottom: 1.9rem;
+    border-bottom: 1px solid var(--border); margin-bottom: 1.5rem;
+  }
+  .kicker {
+    font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600;
+    letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.55rem;
+  }
+  .hero h1 { font-size: clamp(2.05rem, 4.3vw, 3.15rem); margin-bottom: 0.8rem; }
+  .hero-lead { font-size: 1.05rem; color: var(--muted); max-width: 54ch; margin-bottom: 1.1rem; }
+  .hero-note {
+    font-size: 0.92rem; padding: 0.85rem 1.05rem; background: var(--subtle);
+    border: 1px solid var(--border); border-radius: var(--radius-sm); max-width: 54ch; margin: 0;
+  }
+  .hero-note strong { color: var(--accent); }
+  .hero-media {
+    margin: 0; border-radius: var(--radius); overflow: hidden;
+    border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-md);
+  }
+  .hero-media-body { padding: 1rem 1.1rem; background: var(--subtle); }
+  .media-cap {
+    font-size: 0.82rem; color: var(--muted); padding: 0.6rem 0.95rem;
+    border-top: 1px solid var(--border); background: var(--surface);
+  }
+
+  .tablist-wrap { margin-bottom: 1.9rem; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem; }
+  .tablist-meta {
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;
+    margin-bottom: 0.6rem; font-size: 0.85rem; color: var(--muted);
+  }
+  .tablist-meta strong { font-family: var(--font-mono); color: var(--accent); font-weight: 600; }
+  .tablist { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.45rem; }
+  .tab-btn {
+    appearance: none; display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem;
+    min-height: 54px; padding: 0.55rem 0.7rem; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+    font-family: var(--font-sans); font-size: 0.84rem; font-weight: 600; text-align: left; cursor: pointer;
+    line-height: 1.22; transition: background-color 140ms ease, border-color 140ms ease;
+  }
+  .tab-btn:hover { border-color: var(--accent); background: var(--subtle); }
+  .tab-btn[aria-selected="true"] { background: var(--accent-btn); border-color: var(--accent-btn); color: var(--accent-btn-ink); }
+  .tab-num { font-family: var(--font-mono); font-size: 0.72rem; opacity: 0.8; }
+
+  /* ========= PANELS & CARDS ========= */
+  .panel { display: block; }
+  .panel[hidden] { display: none; }
+  .chapter-head { margin-bottom: 1.5rem; max-width: 72ch; }
+  .chapter-head h2 { font-size: clamp(1.65rem, 3vw, 2.25rem); margin-bottom: 0.45rem; }
+  .chapter-lead { font-size: 1.02rem; color: var(--muted); margin: 0; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 1.45rem; box-shadow: var(--shadow-sm); margin-bottom: 1.4rem;
+  }
+  .card-muted {
+    background: var(--subtle); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 1.15rem 1.3rem;
+  }
+  .card h3 { font-size: 1.25rem; margin-bottom: 0.55rem; }
+  .prose { max-width: 68ch; color: var(--ink); }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.85rem; }
+
+  /* ========= BUTTONS & INPUTS ========= */
+  .btn {
+    appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+    min-height: 44px; padding: 0.52rem 1rem; border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+    font-family: var(--font-sans); font-size: 0.9rem; font-weight: 600; line-height: 1.2;
+    cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    text-decoration: none;
+  }
+  .btn:hover:not(:disabled) { background: var(--subtle); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--accent-btn); border-color: var(--accent-btn); color: var(--accent-btn-ink); }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-btn-hover); border-color: var(--accent-btn-hover); }
+  .btn-secondary { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .btn-secondary:hover:not(:disabled) { background: var(--subtle); color: var(--ink); }
+  .btn-ghost { border-color: var(--border); background: transparent; color: var(--ink); }
+  .btn-ghost:hover:not(:disabled) { background: var(--subtle); }
+  .btn-sm { min-height: 38px; padding: 0.38rem 0.78rem; font-size: 0.84rem; }
+  .btn[aria-pressed="true"]:not(.btn-primary):not(.btn-secondary) {
+    background: var(--accent-btn); border-color: var(--accent-btn); color: var(--accent-btn-ink);
+  }
+  .action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.48rem; margin-top: 0.85rem; }
+
+  textarea, input[type="text"], select {
+    width: 100%; padding: 0.72rem 0.88rem;
+    border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--ink);
+    font-family: var(--font-sans); font-size: 0.94rem;
+  }
+  textarea { min-height: 82px; resize: vertical; line-height: 1.5; }
+  input[type="range"] { width: 100%; height: 28px; accent-color: var(--accent-btn); cursor: pointer; }
+
+  /* ========= ANATOMY BENCH PATTERN ========= */
+  .bench {
+    background: var(--surface); border: 1px solid var(--border-strong);
+    border-radius: var(--radius); overflow: hidden; margin-bottom: 1.25rem;
+  }
+  .bench-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem;
+    padding: 0.72rem 1rem; border-bottom: 1px solid var(--border); background: var(--subtle);
+  }
+  .bench-fig { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+  .bench-fig strong { color: var(--ink); font-weight: 700; }
+  .bench-ctrls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.38rem; }
+  .parts-bar {
+    display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.58rem 1rem;
+    border-bottom: 1px solid var(--border); background: var(--bg);
+  }
+  .pchip {
+    display: inline-flex; align-items: center; gap: 0.38rem;
+    padding: 0.28rem 0.62rem; border-radius: 6px; border: 1px solid var(--border-strong);
+    background: var(--surface); color: var(--ink); font-size: 0.8rem; font-weight: 600; cursor: pointer;
+  }
+  .pchip:hover { border-color: var(--accent); }
+  .pchip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .pnum { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; opacity: 0.85; }
+  .bench-stage { padding: 1.1rem 1.15rem; background: var(--bg); border-bottom: 1px solid var(--border); }
+  .box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 0.88rem 0.98rem; transition: border-color 140ms ease, box-shadow 140ms ease;
+  }
+  .box.is-focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .box-title {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 0.55rem;
+  }
+  .strip {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.9rem; align-items: center;
+    padding: 0.85rem 1.05rem; background: var(--surface);
+  }
+  .strip-idx {
+    font-family: var(--font-mono); font-size: 0.88rem; font-weight: 700;
+    background: var(--accent-btn); color: #FFFFFF; padding: 0.35rem 0.55rem; border-radius: 7px;
+  }
+  .strip-copy h4 { font-size: 0.98rem; margin: 0 0 0.14rem; color: var(--ink); }
+  .strip-copy p { font-size: 0.87rem; margin: 0; color: var(--muted); line-height: 1.45; }
+  .strip-kpi { text-align: right; font-family: var(--font-mono); }
+  .strip-kpi b { display: block; font-size: 1.02rem; color: var(--accent); }
+  .strip-kpi small { display: block; font-size: 0.72rem; color: var(--muted); }
+
+  .stat-card {
+    background: var(--subtle); border: 1px solid var(--border); border-radius: 8px;
+    padding: 0.55rem 0.72rem;
+  }
+  .stat-card b { display: block; font-family: var(--font-mono); font-size: 1.25rem; color: var(--ink); line-height: 1.2; }
+  .stat-card small { font-size: 0.74rem; color: var(--muted); }
+
+  .feedback {
+    margin-top: 0.85rem; padding: 0.8rem 0.95rem; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--subtle); font-size: 0.9rem;
+  }
+  .feedback.info { background: var(--accent-soft); border-color: var(--accent); }
+  .feedback.info strong { color: var(--accent); }
+  .feedback.ok { background: var(--ok-soft); border-color: var(--ok); }
+  .feedback.ok strong { color: var(--ok); }
+  .feedback.warn { background: var(--copper-soft); border-color: var(--copper); }
+  .feedback.warn strong { color: var(--copper); }
+  .feedback.err { background: var(--err-soft); border-color: var(--err); }
+  .feedback.err strong { color: var(--err); }
+
+  /* ========= TOKEN CHIPS ========= */
+  .tok-stream {
+    display: flex; flex-wrap: wrap; gap: 0.28rem; padding: 0.85rem;
+    border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+    background: var(--surface); min-height: 74px; align-content: flex-start;
+  }
+  .tok {
+    display: inline-flex; flex-direction: column; align-items: center;
+    padding: 0.2rem 0.42rem; border-radius: 5px; border: 1px solid transparent;
+    font-family: var(--font-mono); font-size: 0.88rem; line-height: 1.3;
+    white-space: pre;
+  }
+  .tok-0 { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
+  .tok-1 { background: var(--teal-soft); border-color: var(--teal); color: var(--ink); }
+  .tok-2 { background: var(--copper-soft); border-color: var(--copper); color: var(--ink); }
+  .tok-3 { background: var(--ok-soft); border-color: var(--ok); color: var(--ink); }
+  .tok-4 { background: var(--slate-soft); border-color: var(--border-strong); color: var(--ink); }
+  .tok-id { display: none; font-size: 0.65rem; font-weight: 700; color: var(--muted); margin-top: 0.1rem; }
+  .show-ids .tok-id { display: block; }
+  .tok-sp { opacity: 0.48; }
+
+  /* ========= BPE MERGE LAB ========= */
+  .bpe-word {
+    display: inline-flex; align-items: center; gap: 0.18rem;
+    padding: 0.28rem 0.45rem; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--subtle); font-family: var(--font-mono); font-size: 0.84rem;
+  }
+  .bpe-sym {
+    padding: 0.1rem 0.3rem; border-radius: 4px; background: var(--surface);
+    border: 1px solid var(--border-strong); color: var(--ink);
+  }
+  .bpe-sym.is-merged { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .bpe-sym.is-pair { background: var(--copper-soft); border-color: var(--copper); color: var(--copper); font-weight: 700; }
+
+  /* ========= HERO PIPELINE ========= */
+  .hero-wrap {
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr); gap: 1.5rem; align-items: center;
+    margin-bottom: 1.4rem;
+  }
+  .hero-pipe { display: grid; gap: 0.65rem; }
+  .pipe-step {
+    display: grid; grid-template-columns: 2.1rem minmax(0, 1fr); gap: 0.7rem; align-items: start;
+    padding: 0.72rem 0.88rem; border-radius: var(--radius-sm);
+    background: var(--surface); border: 1px solid var(--border);
+  }
+  .pipe-idx {
+    font-family: var(--font-mono); font-size: 0.74rem; font-weight: 700;
+    background: var(--accent-btn); color: #FFFFFF; border-radius: 6px; padding: 0.24rem 0; text-align: center;
+  }
+  .pipe-label { font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .pipe-val { margin-top: 0.22rem; display: flex; flex-wrap: wrap; gap: 0.25rem; font-family: var(--font-mono); font-size: 0.83rem; }
+  .mini-chip { padding: 0.14rem 0.36rem; border-radius: 4px; border: 1px solid var(--border-strong); background: var(--subtle); }
+  .mini-chip.c0 { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .mini-chip.c1 { background: var(--teal-soft); border-color: var(--teal); color: var(--teal); font-weight: 600; }
+  .mini-chip.c2 { background: var(--copper-soft); border-color: var(--copper); color: var(--copper); font-weight: 600; }
+
+  /* ========= CONTEXT WINDOW ========= */
+  .ctx-bar {
+    display: flex; width: 100%; height: 40px; border-radius: 8px; overflow: hidden;
+    border: 1.5px solid var(--border-strong); background: var(--subtle);
+  }
+  .ctx-seg {
+    height: 100%; display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700;
+    color: #FFFFFF; overflow: hidden; white-space: nowrap; transition: width 180ms ease;
+    border-right: 1px solid rgba(255,255,255,0.28);
+  }
+  .ctx-seg.is-sys { background: #0F635C; }
+  .ctx-seg.is-hist { background: #2442A6; }
+  .ctx-seg.is-usr { background: #A84D12; }
+  .ctx-seg.is-out { background: #4A556E; }
+  .ctx-seg.is-free { background: transparent; color: var(--muted); border-right: 0; }
+  .ctx-list { list-style: none; margin: 0.65rem 0 0; padding: 0; display: grid; gap: 0.35rem; max-height: 225px; overflow-y: auto; }
+  .ctx-item {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.55rem; align-items: center;
+    padding: 0.42rem 0.62rem; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--surface); font-size: 0.82rem;
+  }
+  .ctx-item.is-evicted { opacity: 0.5; text-decoration: line-through; background: var(--err-soft); border-color: var(--err); }
+  .ctx-item.is-sys { border-color: var(--teal); background: var(--teal-soft); }
+  .ctx-badge { font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; padding: 0.12rem 0.38rem; border-radius: 4px; background: var(--subtle); color: var(--ink); }
+  .ctx-item.is-sys .ctx-badge { background: #0F635C; color: #FFFFFF; }
+  .ctx-item.is-evicted .ctx-badge { background: #9B2242; color: #FFFFFF; text-decoration: none; }
+
+  /* ========= COLLAPSIBLE CODE ========= */
+  details.code-fold {
+    margin-top: 0.9rem; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--subtle); overflow: hidden;
+  }
+  details.code-fold summary {
+    padding: 0.62rem 0.9rem; cursor: pointer; font-weight: 600; font-size: 0.85rem;
+    color: var(--accent); list-style: none; display: flex; align-items: center; justify-content: space-between;
+  }
+  details.code-fold summary::-webkit-details-marker { display: none; }
+  details.code-fold summary::after { content: "Show snippet +"; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
+  details.code-fold[open] summary::after { content: "Hide snippet −"; }
+  details.code-fold pre {
+    margin: 0; padding: 0.85rem 1rem; border-top: 1px solid var(--border);
+    background: var(--surface); font-family: var(--font-mono); font-size: 0.79rem;
+    line-height: 1.55; overflow-x: auto; color: var(--ink);
+  }
+
+  /* ========= SUBTABS, TABLES, QUIZ ========= */
+  .subtabs { display: flex; flex-wrap: wrap; gap: 0.42rem; margin-bottom: 1.05rem; }
+  .subpanel[hidden] { display: none; }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 0.5rem; }
+  .data-table th, .data-table td { text-align: left; padding: 0.52rem 0.65rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .data-table th { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+
+  .chunk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin-top: 0.75rem; }
+  .chunk-card {
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    padding: 0.75rem 0.85rem; font-size: 0.84rem; line-height: 1.55;
+  }
+  .chunk-ov { background: var(--teal-soft); color: var(--teal); font-weight: 700; padding: 0.05rem 0.2rem; border-radius: 3px; }
+
+  .q-block {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 1rem 1.15rem; margin-bottom: 0.85rem;
+  }
+  .q-opts { display: grid; gap: 0.42rem; margin-top: 0.65rem; }
+  .q-opt {
+    text-align: left; padding: 0.56rem 0.82rem; border-radius: 8px;
+    border: 1px solid var(--border-strong); background: var(--bg); color: var(--ink);
+    font-family: var(--font-sans); font-size: 0.9rem; cursor: pointer;
+  }
+  .q-opt:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .q-opt[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; color: var(--accent); }
+  .q-opt.is-right { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); font-weight: 700; }
+  .q-opt.is-wrong { border-color: var(--err); background: var(--err-soft); color: var(--err); font-weight: 700; }
+
+  .score-banner {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 1rem 1.25rem; border-radius: var(--radius); background: var(--surface);
+    border: 1px solid var(--border-strong); margin-bottom: 1.1rem;
+  }
+  .score-big { font-family: var(--font-mono); font-size: 2rem; font-weight: 800; color: var(--accent); }
+
+  .pager { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.9rem; padding-top: 1.15rem; border-top: 1px solid var(--border); }
+  .svg-full { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); }
+  .site-footer {
+    max-width: var(--maxw); margin: 0 auto; padding: 1.25rem;
+    border-top: 1px solid var(--border); font-size: 0.84rem; color: var(--muted);
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem;
+  }
+
+  @media (max-width: 960px) {
+    .hero, .grid-2 { grid-template-columns: 1fr; }
+    .tablist { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 820px) {
+    .hero-wrap, .grid-3 { grid-template-columns: 1fr; }
+    .strip { grid-template-columns: auto minmax(0, 1fr); }
+    .strip-kpi { grid-column: 2 / -1; text-align: left; }
+  }
+  @media (max-width: 640px) {
+    .tablist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .shell { padding: 1.3rem 0.95rem 3rem; }
+    .card { padding: 1.1rem; }
+  }
+  @media print {
+    .topbar, .tablist-wrap, .pager { display: none !important; }
+    body { background: #FFFFFF; color: #000000; }
+    .panel { display: block !important; page-break-inside: avoid; margin-bottom: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+
+<header class="topbar" role="banner">
+  <div class="topbar-inner">
+    <div class="topbar-actions">
+      <button type="button" class="btn btn-sm btn-ghost" id="btn-theme-quick">Theme: Light</button>
+      <button type="button" class="btn btn-sm btn-ghost" id="btn-access-toggle" aria-expanded="false" aria-controls="access-panel">Display &amp; access</button>
+    </div>
+  </div>
+  <div class="access-panel" id="access-panel" hidden>
+    <div class="access-inner" role="region" aria-label="Display and reading preferences">
+      <div class="access-group">
+        <span class="access-label">Theme</span>
+        <button type="button" class="btn btn-sm" data-theme="light" aria-pressed="true">Light</button>
+        <button type="button" class="btn btn-sm" data-theme="dark" aria-pressed="false">Dark</button>
+      </div>
+      <div class="access-group">
+        <span class="access-label">Text size</span>
+        <button type="button" class="btn btn-sm" data-size="100%" aria-pressed="true">100%</button>
+        <button type="button" class="btn btn-sm" data-size="115%" aria-pressed="false">115%</button>
+        <button type="button" class="btn btn-sm" data-size="130%" aria-pressed="false">130%</button>
+      </div>
+      <div class="access-group">
+        <span class="access-label">Spacing</span>
+        <button type="button" class="btn btn-sm" data-space="standard" aria-pressed="true">Standard</button>
+        <button type="button" class="btn btn-sm" data-space="relaxed" aria-pressed="false">Relaxed</button>
+      </div>
+      <div class="access-group">
+        <span class="access-label">Motion</span>
+        <button type="button" class="btn btn-sm" data-motion="standard" aria-pressed="true">Standard</button>
+        <button type="button" class="btn btn-sm" data-motion="reduced" aria-pressed="false">Reduced</button>
+      </div>
+    </div>
+  </div>
+  <div class="progress-wrap" aria-hidden="true"><div class="progress-fill" id="progress-fill"></div></div>
+</header>
+
+<main id="main-content" class="shell" tabindex="-1">
+  <section class="hero" aria-labelledby="page-title">
+    <div>
+      <p class="kicker">High School &amp; Community College Module</p>
+      <h1 id="page-title">Tokens &amp; Context Windows</h1>
+      <p class="hero-lead">AI doesn’t read words the way you do. Before a large language model can answer a question, summarize a textbook, or write code, a <strong>tokenizer</strong> slices your text into reusable subword chunks and turns each chunk into an integer ID.</p>
+      <p class="hero-note"><strong>What you’ll build:</strong> Clear intuition for how BPE tokens work, why models miscount letters, how context windows slide and forget, and practical strategies to manage token limits and cost.</p>
+    </div>
+    <figure class="hero-media">
+      <div class="hero-media-body">
+        <div class="box-title" style="margin-bottom:0.6rem;"><span>Fig 1 · From sentence to model input</span><span>click sample</span></div>
+        <div class="action-row" style="margin-top:0; margin-bottom:0.75rem;">
+          <button type="button" class="btn btn-sm" data-hero="0" aria-pressed="true">Sun rises</button>
+          <button type="button" class="btn btn-sm" data-hero="1" aria-pressed="false">Strawberry</button>
+          <button type="button" class="btn btn-sm" data-hero="2" aria-pressed="false">Numbers</button>
+        </div>
+        <div class="hero-pipe" id="hero-pipe"></div>
+      </div>
+      <figcaption class="media-cap">Every prompt is split into subword pieces with leading spaces attached (<span class="mono">·</span>), then mapped to integer IDs before entering the model.</figcaption>
+    </figure>
+  </section>
+
+  <nav class="tablist-wrap" aria-label="Lesson chapters">
+    <div class="tablist-meta">
+      <span id="chapter-meta">Chapter 1 of 7 · Self-contained interactive lesson</span>
+      <span>Quiz: <strong id="quiz-meta">Not scored</strong></span>
+    </div>
+    <div class="tablist" role="tablist" aria-label="Tokens and Context Windows chapters">
+      <button type="button" class="tab-btn" role="tab" id="tab-0" aria-controls="panel-0" aria-selected="true" data-tab="0"><span class="tab-num">01</span><span>Tokens</span></button>
+      <button type="button" class="tab-btn" role="tab" id="tab-1" aria-controls="panel-1" aria-selected="false" data-tab="1"><span class="tab-num">02</span><span>BPE Lab</span></button>
+      <button type="button" class="tab-btn" role="tab" id="tab-2" aria-controls="panel-2" aria-selected="false" data-tab="2"><span class="tab-num">03</span><span>Quirks</span></button>
+      <button type="button" class="tab-btn" role="tab" id="tab-3" aria-controls="panel-3" aria-selected="false" data-tab="3"><span class="tab-num">04</span><span>Context</span></button>
+      <button type="button" class="tab-btn" role="tab" id="tab-4" aria-controls="panel-4" aria-selected="false" data-tab="4"><span class="tab-num">05</span><span>Cost</span></button>
+      <button type="button" class="tab-btn" role="tab" id="tab-5" aria-controls="panel-5" aria-selected="false" data-tab="5"><span class="tab-num">06</span><span>Limits</span></button>
+      <button type="button" class="tab-btn" role="tab" id="tab-6" aria-controls="panel-6" aria-selected="false" data-tab="6"><span class="tab-num">07</span><span>Mastery Check</span></button>
+    </div>
+  </nav>
+
+  <!-- CH 1: WHAT IS A TOKEN? -->
+  <section class="panel" role="tabpanel" id="panel-0" aria-labelledby="tab-0">
+    <header class="chapter-head">
+      <p class="kicker">Chapter 01</p>
+      <h2>What Is a Token?</h2>
+      <p class="chapter-lead">Everything about AI memory, pricing, and quirky spelling traces straight back to how text is sliced into integer IDs.</p>
+    </header>
+
+    <div class="grid-4" style="margin-bottom:1.25rem;">
+      <div class="stat-card"><b>~0.75</b><small>English words per token</small></div>
+      <div class="stat-card"><b>~750</b><small>words per 1,000 tokens</small></div>
+      <div class="stat-card"><b>~4 chars</b><small>average English token size</small></div>
+      <div class="stat-card"><b>50K–200K</b><small>typical vocabulary size</small></div>
+    </div>
+
+    <div class="card">
+      <h3>Why Subword Tokens Beat Both Characters and Whole Words</h3>
+      <p class="prose">Engineers face a tradeoff when teaching a computer to read human text. Modern LLMs pick the sweet spot right in the middle: <strong>subword tokenization</strong> (most commonly <strong>Byte-Pair Encoding</strong>, or BPE).</p>
+      <table class="data-table">
+        <thead><tr><th>Approach</th><th>How “unbelievable” splits</th><th>Main Problem</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Characters</strong></td><td class="mono">u · n · b · e · l · i · e · v · a · b · l · e (12)</td><td>Tiny vocabulary, but sequences get painfully long and slow.</td></tr>
+          <tr><td><strong>Whole words</strong></td><td class="mono">unbelievable (1)</td><td>Vocabulary explodes to millions; new slang or typos become <span class="mono">[UNK]</span>.</td></tr>
+          <tr><td><strong>Subwords (BPE)</strong></td><td class="mono">un · believ · able (3)</td><td><strong>Sweet spot:</strong> common words stay whole; rare words split into reusable pieces.</td></tr>
+        </tbody>
+      </table>
+      <div class="feedback info">
+        <strong>Leading spaces matter!</strong> Unlike basic toy tokenizers that count every space as its own separate token, modern BPE tokenizers attach the leading space to the word right after it (for example, <span class="mono">“·rises”</span> is 1 token, not 2).
+      </div>
+    </div>
+
+    <div class="pager">
+      <span style="font-size:0.84rem; color:var(--muted);">Chapter 1 of 7</span>
+      <button type="button" class="btn btn-primary" data-jump="1">Next: Live Tokenizer &amp; BPE Lab &rarr;</button>
+    </div>
+  </section>
+
+  <!-- CH 2: LIVE TOKENIZER & BPE LAB -->
+  <section class="panel" role="tabpanel" id="panel-1" aria-labelledby="tab-1" hidden>
+    <header class="chapter-head">
+      <p class="kicker">Chapter 02 · Interactive Lab</p>
+      <h2>Live Tokenizer &amp; BPE Merge Lab</h2>
+      <p class="chapter-lead">Type or pick a sample below to inspect leading-space subword tokens—then step through how Byte-Pair Encoding actually <em>learns</em> its vocabulary from scratch.</p>
+    </header>
+
+    <!-- Fig 2.1 -->
+    <div class="bench">
+      <div class="bench-bar">
+        <div class="bench-fig"><strong>Fig 2.1</strong><span>·</span><span>leading-space tokenizer</span><span>·</span><span id="tok-bar-kpi">7 tokens</span></div>
+        <div class="bench-ctrls">
+          <button type="button" class="btn btn-sm btn-ghost" data-tok-preset="en">English</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-tok-preset="straw">Strawberry</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-tok-preset="num">Numbers</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-tok-preset="code">Python code</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-tok-preset="multi">Spanish &amp; Emoji</button>
+        </div>
+      </div>
+      <div class="bench-stage">
+        <div class="grid-2" style="align-items:start;">
+          <div class="box">
+            <div class="box-title"><span>01 · Your input text</span><span>100% offline</span></div>
+            <label for="tok-input" class="sr-only">Enter text to tokenize</label>
+            <textarea id="tok-input">The sun rises in the east, and unbelievable discoveries happen daily.</textarea>
+            <div class="action-row" style="margin-top:0.6rem;">
+              <button type="button" class="btn btn-sm" id="btn-tok-ids" aria-pressed="true">Show IDs</button>
+              <button type="button" class="btn btn-sm" id="btn-tok-spaces" aria-pressed="true">Show spaces (·)</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-tok-clear">Clear</button>
+            </div>
+          </div>
+          <div class="box">
+            <div class="box-title"><span>02 · Tokenized output</span><span>5-color boundaries</span></div>
+            <div class="tok-stream show-ids" id="tok-output" aria-live="polite"></div>
+            <div class="grid-4" style="margin-top:0.75rem; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0.45rem;">
+              <div class="stat-card"><b id="tok-stat-t">0</b><small>tokens</small></div>
+              <div class="stat-card"><b id="tok-stat-c">0</b><small>chars</small></div>
+              <div class="stat-card"><b id="tok-stat-w">0</b><small>words</small></div>
+              <div class="stat-card"><b id="tok-stat-r">0</b><small>chars/tok</small></div>
+            </div>
+          </div>
+        </div>
+        <p style="font-size:0.8rem; color:var(--muted); margin:0.65rem 0 0;">Offline educational BPE-style approximation demonstrating leading-space attachment, common subwords, 1–3 digit numeric chunks, and UTF-8 emoji splitting. Exact IDs differ per model family (e.g., <span class="mono">o200k_base</span>, Claude, Llama).</p>
+
+        <details class="code-fold">
+          <summary>Optional Python snippet: Count real tokens with <code>tiktoken</code></summary>
+<pre>import tiktoken
+
+enc = tiktoken.get_encoding("o200k_base")   # GPT-4o tokenizer
+text = "The sun rises in the east."
+
+ids = enc.encode(text)
+pieces = [enc.decode([i]) for i in ids]
+
+print(f"{len(ids)} tokens:", pieces)
+# Leading spaces stay attached inside words (e.g. ' sun', ' rises')</pre>
+        </details>
+      </div>
+    </div>
+
+    <!-- Fig 2.2: BPE Merge Anatomy -->
+    <div class="bench">
+      <div class="bench-bar">
+        <div class="bench-fig"><strong>Fig 2.2</strong><span>·</span><span>Byte-Pair Encoding (BPE) training</span><span>·</span><span id="bpe-bar-kpi">step 0 / 8</span></div>
+        <div class="bench-ctrls">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-bpe-step">Merge next pair</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btn-bpe-all">Finish all</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btn-bpe-reset">Reset</button>
+        </div>
+      </div>
+      <div class="bench-stage">
+        <div class="grid-2" style="align-items:start;">
+          <div class="box" id="bpe-box-corpus">
+            <div class="box-title"><span>01 · Training corpus (orange = next top pair)</span><span id="bpe-sym-count">symbols: —</span></div>
+            <div id="bpe-corpus" style="display:flex; flex-wrap:wrap; gap:0.45rem;"></div>
+          </div>
+          <div class="box" id="bpe-box-freq">
+            <div class="box-title"><span>02 · Most frequent adjacent pairs</span><span>live count</span></div>
+            <div id="bpe-freqs"></div>
+            <div class="box-title" style="margin-top:0.85rem;"><span>03 · Learned merge rules</span><span id="bpe-vocab-n">0 merges</span></div>
+            <div id="bpe-rules" style="display:flex; flex-wrap:wrap; gap:0.32rem; font-family:var(--font-mono); font-size:0.78rem;"></div>
+          </div>
+        </div>
+      </div>
+      <div class="strip" aria-live="polite">
+        <span class="strip-idx" id="bpe-idx">00</span>
+        <div class="strip-copy">
+          <h4 id="bpe-title">Start with individual characters</h4>
+          <p id="bpe-desc">Click <strong>Merge next pair</strong> to fuse the single most frequent adjacent pair across the entire corpus—exactly how real tokenizers build a vocabulary of 50K–200K subwords.</p>
+        </div>
+        <div class="strip-kpi"><b id="bpe-kpi">—</b><small>next top pair</small></div>
+      </div>
+    </div>
+
+    <div class="pager">
+      <button type="button" class="btn btn-ghost" data-jump="0">&larr; What Is a Token?</button>
+      <button type="button" class="btn btn-primary" data-jump="2">Next: Why Tokenization Trips AI Up &rarr;</button>
+    </div>
+  </section>
+
+  <!-- CH 3: QUIRKS -->
+  <section class="panel" role="tabpanel" id="panel-2" aria-labelledby="tab-2" hidden>
+    <header class="chapter-head">
+      <p class="kicker">Chapter 03 · Mental Model</p>
+      <h2>Why Tokenization Trips AI Up</h2>
+      <p class="chapter-lead">Once you realize LLMs receive opaque integers—never raw spelling letters—four famous AI “blind spots” suddenly make complete sense.</p>
+    </header>
+
+    <div class="grid-2" style="margin-bottom:1.25rem;">
+      <!-- Letter counting -->
+      <div class="card" style="margin-bottom:0;">
+        <h3>01 · Letter Counting (“Strawberry”)</h3>
+        <p class="prose" style="font-size:0.9rem;">Pick a word and switch between what a human sees and what the model actually sees. Counting letters inside a single fused token is like guessing how many ‘e’s appear inside a barcode number.</p>
+        <div class="action-row" style="margin-top:0; margin-bottom:0.65rem;">
+          <button type="button" class="btn btn-sm" data-qword="strawberry" aria-pressed="true">strawberry</button>
+          <button type="button" class="btn btn-sm" data-qword="blueberry" aria-pressed="false">blueberry</button>
+          <button type="button" class="btn btn-sm" data-qword="mississippi" aria-pressed="false">mississippi</button>
+          <button type="button" class="btn btn-sm" data-qword="Tennessee" aria-pressed="false">Tennessee</button>
+        </div>
+        <div class="action-row" style="margin-top:0; margin-bottom:0.75rem;">
+          <button type="button" class="btn btn-sm btn-ghost" id="btn-qview-llm" aria-pressed="true">LLM view (tokens)</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btn-qview-human" aria-pressed="false">Human view (letters)</button>
+        </div>
+        <div class="card-muted" id="quirk-word-out"></div>
+      </div>
+
+      <!-- Math & Digits -->
+      <div class="card" style="margin-bottom:0;">
+        <h3>02 · Multi-Digit Arithmetic</h3>
+        <p class="prose" style="font-size:0.9rem;">BPE splits long numbers into arbitrary 1–3 digit chunks, breaking the tidy column alignment humans learn in elementary school.</p>
+        <div class="action-row" style="margin-top:0; margin-bottom:0.7rem;">
+          <button type="button" class="btn btn-sm" data-qmath="easy" aria-pressed="true">42 + 17</button>
+          <button type="button" class="btn btn-sm" data-qmath="hard" aria-pressed="false">483927 + 918274</button>
+        </div>
+        <div class="card-muted" id="quirk-math-out"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- JSON / Code bloat -->
+      <div class="card" style="margin-bottom:0;">
+        <h3>03 · Whitespace &amp; JSON Bloat</h3>
+        <p class="prose" style="font-size:0.9rem;">Pretty-printed formatting looks tidy to humans, but indentation spaces, brackets, and repeated keys eat extra tokens on every API call.</p>
+        <div class="action-row" style="margin-top:0; margin-bottom:0.7rem;">
+          <button type="button" class="btn btn-sm" id="btn-json-pretty" aria-pressed="true">Pretty JSON</button>
+          <button type="button" class="btn btn-sm" id="btn-json-min" aria-pressed="false">Compact JSON</button>
+        </div>
+        <pre class="card-muted mono" id="quirk-json-out" style="margin:0; font-size:0.78rem; overflow-x:auto;"></pre>
+        <div class="feedback info" id="quirk-json-kpi" style="margin-top:0.65rem; font-size:0.84rem;"></div>
+      </div>
+
+      <!-- Multilingual token tax -->
+      <div class="card" style="margin-bottom:0;">
+        <h3>04 · The Multilingual “Token Tax”</h3>
+        <p class="prose" style="font-size:0.9rem;">Because early tokenizers saw mostly English training text, translating the <em>exact same sentence</em> into other scripts often takes 1.3× to 3× more tokens—costing more and shrinking effective memory.</p>
+        <svg id="lang-tax-svg" class="svg-full" viewBox="0 0 460 218" role="img" aria-label="Illustrative bar chart comparing token counts for the same sentence across six languages"></svg>
+        <p style="font-size:0.76rem; color:var(--muted); margin:0.45rem 0 0;">Illustrative token ratios for a 10-word English sentence; newer tokenizers (such as <span class="mono">o200k_base</span>) narrow this gap compared to older <span class="mono">cl100k_base</span> vocabularies.</p>
+      </div>
+    </div>
+
+    <div class="pager">
+      <button type="button" class="btn btn-ghost" data-jump="1">&larr; BPE Lab</button>
+      <button type="button" class="btn btn-primary" data-jump="3">Next: Inside the Context Window &rarr;</button>
+    </div>
+  </section>
+
+  <!-- CH 4: CONTEXT WINDOW ANATOMY BENCH -->
+  <section class="panel" role="tabpanel" id="panel-3" aria-labelledby="tab-3" hidden>
+    <header class="chapter-head">
+      <p class="kicker">Chapter 04 · Interactive Anatomy</p>
+      <h2>Inside the Context Window</h2>
+      <p class="chapter-lead">A model’s <strong>context window</strong> is its working memory: the total budget of input + output tokens it can attend to at once. Add turns below to watch older messages fall off the cliff—and see why position matters even <em>inside</em> the window.</p>
+    </header>
+
+    <div class="bench">
+      <div class="bench-bar">
+        <div class="bench-fig"><strong>Fig 4</strong><span>·</span><span>sliding context window</span><span>·</span><span id="ctx-bar-kpi">110 / 200 demo tok</span></div>
+        <div class="bench-ctrls">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-ctx-add">+ Add chat turn</button>
+          <button type="button" class="btn btn-sm" id="btn-ctx-pin" aria-pressed="true">System prompt: Pinned</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btn-ctx-reset">Reset chat</button>
+        </div>
+      </div>
+      <div class="parts-bar" role="group" aria-label="Context window anatomy parts">
+        <button type="button" class="pchip" data-ctx-part="0" aria-pressed="true"><span class="pnum">01</span>System Prompt</button>
+        <button type="button" class="pchip" data-ctx-part="1" aria-pressed="false"><span class="pnum">02</span>Active History</button>
+        <button type="button" class="pchip" data-ctx-part="2" aria-pressed="false"><span class="pnum">03</span>Overflow Cliff</button>
+        <button type="button" class="pchip" data-ctx-part="3" aria-pressed="false"><span class="pnum">04</span>Output Reserve</button>
+        <button type="button" class="pchip" data-ctx-part="4" aria-pressed="false"><span class="pnum">05</span>Lost in the Middle</button>
+      </div>
+      <div class="bench-stage">
+        <div class="box" id="ctx-box-bar" style="margin-bottom:0.85rem;">
+          <div class="box-title"><span>Live working-memory bar (200-token classroom simulator)</span><span id="ctx-evict-lbl">0 messages evicted</span></div>
+          <div class="ctx-bar" id="ctx-visual-bar" role="img" aria-label="Stacked context window token allocation bar"></div>
+          <div style="display:flex; flex-wrap:wrap; gap:0.85rem; margin-top:0.5rem; font-size:0.75rem; color:var(--muted);">
+            <span><strong style="color:#0F635C;">■</strong> System</span>
+            <span><strong style="color:#2442A6;">■</strong> History</span>
+            <span><strong style="color:#A84D12;">■</strong> Latest user msg</span>
+            <span><strong style="color:#4A556E;">■</strong> Reserved for reply</span>
+          </div>
+        </div>
+
+        <div class="grid-2" style="align-items:start;">
+          <div class="box" id="ctx-box-list">
+            <div class="box-title"><span>01–03 · Conversation turns (oldest at top)</span><span>newest at bottom</span></div>
+            <ul class="ctx-list" id="ctx-list"></ul>
+          </div>
+          <div class="box" id="ctx-box-mid">
+            <div class="box-title"><span>05 · “Lost in the Middle” recall curve</span><span id="mid-est-lbl">Start: ~93%</span></div>
+            <div class="action-row" style="margin-top:0; margin-bottom:0.6rem;">
+              <button type="button" class="btn btn-sm" data-mid="start" aria-pressed="true">Fact at Start</button>
+              <button type="button" class="btn btn-sm" data-mid="mid" aria-pressed="false">Buried in Middle</button>
+              <button type="button" class="btn btn-sm" data-mid="end" aria-pressed="false">Fact at End</button>
+            </div>
+            <svg id="mid-svg" class="svg-full" viewBox="0 0 420 170" role="img" aria-label="U-shaped recall curve showing stronger attention at start and end of a long context window"></svg>
+            <p style="font-size:0.78rem; color:var(--muted); margin:0.45rem 0 0;" id="mid-note">Even inside huge 128K–1M windows, models tend to recall facts placed near the beginning or very end better than details buried in the middle.</p>
+          </div>
+        </div>
+      </div>
+      <div class="strip" aria-live="polite">
+        <span class="strip-idx" id="ctx-active-num">01</span>
+        <div class="strip-copy"><h4 id="ctx-active-title">System Prompt</h4><p id="ctx-active-desc"></p></div>
+        <div class="strip-kpi"><b id="ctx-active-val">Pinned</b><small id="ctx-active-sub">survives overflow</small></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Modern Context Window Scale (Then vs. Now)</h3>
+      <p class="prose" style="font-size:0.9rem;">Compare how dramatically working memory has expanded—using the 1,000 tokens ≈ 750 words rule of thumb.</p>
+      <table class="data-table">
+        <thead><tr><th>Era / Tier</th><th>Context Window</th><th>Roughly Equal To…</th></tr></thead>
+        <tbody>
+          <tr><td>Early chat era (e.g., GPT-3.5)</td><td class="mono">4,096 tokens</td><td>~3,000 words (one short essay)</td></tr>
+          <tr><td>GPT-4 original</td><td class="mono">8,192 tokens</td><td>~6,000 words (one magazine feature)</td></tr>
+          <tr><td>Current mainstream (e.g., GPT-4o / Llama)</td><td class="mono">128,000 tokens</td><td>~96,000 words (a full novel)</td></tr>
+          <tr><td>Long-context tier (e.g., Claude)</td><td class="mono">200,000 tokens</td><td>~150,000 words (a short textbook)</td></tr>
+          <tr><td>Ultra-long tier (e.g., Gemini Pro)</td><td class="mono">1,000,000+ tokens</td><td>~750,000+ words (multiple books or codebases)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pager">
+      <button type="button" class="btn btn-ghost" data-jump="2">&larr; Quirks</button>
+      <button type="button" class="btn btn-primary" data-jump="4">Next: Prompt vs. Completion &amp; Cost &rarr;</button>
+    </div>
+  </section>
+
+  <!-- CH 5: INPUT VS OUTPUT, SPEED & COST -->
+  <section class="panel" role="tabpanel" id="panel-4" aria-labelledby="tab-4" hidden>
+    <header class="chapter-head">
+      <p class="kicker">Chapter 05 · Economics &amp; Latency</p>
+      <h2>Prompt vs. Completion, Speed &amp; Cost</h2>
+      <p class="chapter-lead">API providers bill separately for <strong>input</strong> tokens you send and <strong>output</strong> tokens the model generates—and output usually costs 3× to 4× more because it must be predicted one token at a time.</p>
+    </header>
+
+    <div class="bench">
+      <div class="bench-bar">
+        <div class="bench-fig"><strong>Fig 5</strong><span>·</span><span>token budget &amp; cost estimator</span><span>·</span><span id="cost-bar-kpi">128K window</span></div>
+        <div class="bench-ctrls">
+          <button type="button" class="btn btn-sm" data-tier="mini" aria-pressed="false">Fast / Mini</button>
+          <button type="button" class="btn btn-sm" data-tier="std" aria-pressed="true">Standard</button>
+          <button type="button" class="btn btn-sm" data-tier="reason" aria-pressed="false">Deep Reasoning</button>
+        </div>
+      </div>
+      <div class="bench-stage">
+        <div class="grid-2" style="align-items:start;">
+          <div class="box">
+            <div class="box-title"><span>Adjust token breakdown</span><span>per single request</span></div>
+            <label for="s-sys" style="font-size:0.84rem; font-weight:600; display:flex; justify-content:space-between;"><span>System instructions</span><span class="mono" id="v-sys">250</span></label>
+            <input type="range" id="s-sys" min="0" max="2000" step="50" value="250" />
+            <label for="s-doc" style="font-size:0.84rem; font-weight:600; display:flex; justify-content:space-between;"><span>Uploaded doc / RAG context</span><span class="mono" id="v-doc">3,000</span></label>
+            <input type="range" id="s-doc" min="0" max="60000" step="500" value="3000" />
+            <label for="s-usr" style="font-size:0.84rem; font-weight:600; display:flex; justify-content:space-between;"><span>User question</span><span class="mono" id="v-usr">150</span></label>
+            <input type="range" id="s-usr" min="20" max="4000" step="20" value="150" />
+            <label for="s-out" style="font-size:0.84rem; font-weight:600; display:flex; justify-content:space-between;"><span>Visible reply (output)</span><span class="mono" id="v-out">500</span></label>
+            <input type="range" id="s-out" min="50" max="8000" step="50" value="500" />
+            <label for="s-rsn" style="font-size:0.84rem; font-weight:600; display:flex; justify-content:space-between;"><span>Hidden reasoning tokens (billed as output)</span><span class="mono" id="v-rsn">0</span></label>
+            <input type="range" id="s-rsn" min="0" max="12000" step="250" value="0" />
+          </div>
+
+          <div class="box">
+            <div class="box-title"><span>Budget &amp; illustrative cost</span><span id="cost-tier-lbl">$2.50 in / $10.00 out per 1M</span></div>
+            <div class="ctx-bar" id="cost-visual-bar" style="height:28px; margin-bottom:0.85rem;"></div>
+            <div class="grid-2" style="gap:0.6rem;">
+              <div class="stat-card"><b id="cost-total-tok">3,900</b><small>total tokens used</small></div>
+              <div class="stat-card"><b id="cost-per-1k">$13.50</b><small>per 1,000 requests</small></div>
+              <div class="stat-card"><b id="cost-in-share">$8.50</b><small>input share / 1K req</small></div>
+              <div class="stat-card"><b id="cost-out-share">$5.00</b><small>output share / 1K req</small></div>
+            </div>
+            <div class="feedback info" id="cost-speed-note" style="margin-top:0.8rem; font-size:0.84rem;"></div>
+          </div>
+        </div>
+        <p style="font-size:0.78rem; color:var(--muted); margin:0.65rem 0 0;">Illustrative tier rates (not live vendor pricing) to show the real structural difference between parallel input processing and sequential output generation.</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card" style="margin-bottom:0;">
+        <h3>Why Input Is Fast</h3>
+        <p class="prose" style="font-size:0.9rem;">All prompt tokens are already known when you press Enter, so the GPU reads them <strong>in parallel</strong> during the <em>prefill</em> phase—processing thousands of tokens in fractions of a second.</p>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <h3>Why Output Is Slower &amp; Pricier</h3>
+        <p class="prose" style="font-size:0.9rem;">Each new word depends on the one before it. During <em>decode</em>, the model runs sequentially—<strong>one token at a time</strong>—which is why long replies feel slower and cost more per token.</p>
+      </div>
+    </div>
+
+    <div class="pager">
+      <button type="button" class="btn btn-ghost" data-jump="3">&larr; Context Window</button>
+      <button type="button" class="btn btn-primary" data-jump="5">Next: 5 Ways to Beat Token Limits &rarr;</button>
+    </div>
+  </section>
+
+  <!-- CH 6: 5 STRATEGIES -->
+  <section class="panel" role="tabpanel" id="panel-5" aria-labelledby="tab-5" hidden>
+    <header class="chapter-head">
+      <p class="kicker">Chapter 06 · Optimization Toolkit</p>
+      <h2>Five Ways to Beat Token Limits</h2>
+      <p class="chapter-lead">Modernizing the classic five techniques—with interactive demos showing <em>when each one works</em> and the common traps to avoid.</p>
+    </header>
+
+    <div class="card">
+      <div class="subtabs" role="tablist" aria-label="Token optimization strategies">
+        <button type="button" class="btn btn-sm" data-strat="trunc" aria-pressed="true">1. Truncation</button>
+        <button type="button" class="btn btn-sm" data-strat="chunk" aria-pressed="false">2. Chunking + Overlap</button>
+        <button type="button" class="btn btn-sm" data-strat="sum" aria-pressed="false">3. Summarization</button>
+        <button type="button" class="btn btn-sm" data-strat="stop" aria-pressed="false">4. Stop-Word Trap</button>
+        <button type="button" class="btn btn-sm" data-strat="rag" aria-pressed="false">5. RAG vs. Fine-Tuning</button>
+      </div>
+
+      <!-- 6.1 Truncation -->
+      <div class="subpanel" id="strat-trunc">
+        <h3>1. Truncation: The Quick Cut (and Why Head-Pinning Matters)</h3>
+        <p class="prose">Simply slicing off excess words is fast, yet risky if you cut your opening instructions or ending question. Toggle between <strong>Naive tail-cut</strong> and <strong>Keep start + end</strong>:</p>
+        <div class="action-row" style="margin-top:0; margin-bottom:0.75rem;">
+          <button type="button" class="btn btn-sm" id="btn-tr-tail" aria-pressed="true">Drop last words</button>
+          <button type="button" class="btn btn-sm" id="btn-tr-mid" aria-pressed="false">Keep start + end (safer)</button>
+          <label for="tr-keep" style="font-size:0.84rem; font-weight:600; margin-left:0.5rem;">Budget: <span class="mono" id="tr-keep-val">14</span> words</label>
+          <input type="range" id="tr-keep" min="8" max="24" step="1" value="14" style="max-width:160px;" />
+        </div>
+        <div class="card-muted mono" id="tr-out" style="font-size:0.86rem; line-height:1.6;"></div>
+        <div class="feedback warn" id="tr-note" style="font-size:0.86rem;"></div>
+      </div>
+
+      <!-- 6.2 Chunking + Overlap -->
+      <div class="subpanel" id="strat-chunk" hidden>
+        <h3>2. Chunking with Overlap: Never Slice a Fact in Half</h3>
+        <p class="prose">When processing a 50-page textbook, split it into chunks. Adding <strong>overlap</strong> repeats a few words between neighbors so key facts spanning a boundary don’t lose their subject or verb.</p>
+        <div class="grid-2" style="max-width:620px; margin-bottom:0.5rem;">
+          <div>
+            <label for="ch-size" style="font-size:0.84rem; font-weight:600; display:flex; justify-content:space-between;"><span>Chunk size</span><span class="mono" id="ch-size-val">14 words</span></label>
+            <input type="range" id="ch-size" min="10" max="22" step="2" value="14" />
+          </div>
+          <div>
+            <label for="ch-ov" style="font-size:0.84rem; font-weight:600; display:flex; justify-content:space-between;"><span>Overlap</span><span class="mono" id="ch-ov-val">4 words</span></label>
+            <input type="range" id="ch-ov" min="0" max="6" step="1" value="4" />
+          </div>
+        </div>
+        <div class="chunk-grid" id="ch-grid"></div>
+        <div class="feedback info" id="ch-note" style="font-size:0.85rem;"></div>
+      </div>
+
+      <!-- 6.3 Summarization -->
+      <div class="subpanel" id="strat-sum" hidden>
+        <h3>3. Intelligent Summarization: Compress Before Repeating</h3>
+        <p class="prose">Every 10–15 turns in a long chat, condense older decisions into a tight recap. Compare a wordy prompt against its tight equivalent:</p>
+        <div class="grid-2">
+          <div class="box">
+            <div class="box-title"><span>Verbose prompt</span><span id="sum-hi-tok">32 tokens</span></div>
+            <p class="mono" style="margin:0; font-size:0.84rem;" id="sum-hi-txt">“Hi there! It’s such a lovely sunny morning today and I hope you are doing really well. I was just wondering if you could possibly tell me what the weather forecast will be like in Austin tomorrow?”</p>
+          </div>
+          <div class="box" style="border-color:var(--ok);">
+            <div class="box-title"><span>Condensed prompt</span><span id="sum-lo-tok" style="color:var(--ok);">6 tokens</span></div>
+            <p class="mono" style="margin:0; font-size:0.84rem;" id="sum-lo-txt">“Weather forecast for Austin tomorrow?”</p>
+          </div>
+        </div>
+        <div class="feedback ok" id="sum-save-note" style="font-size:0.88rem;"></div>
+      </div>
+
+      <!-- 6.4 Stop-word trap -->
+      <div class="subpanel" id="strat-stop" hidden>
+        <h3>4. The Stop-Word Trap vs. Concise Rewriting</h3>
+        <p class="prose">Older lessons recommended deleting “stop words” (<span class="mono">the, is, for, of, not, before</span>) to save tokens. <strong>Modern SME warning:</strong> naive stripping saves almost nothing and can <em>dangerously invert meaning</em>!</p>
+        <div class="action-row" style="margin-top:0; margin-bottom:0.75rem;">
+          <button type="button" class="btn btn-sm" id="btn-stop-raw" aria-pressed="true">Original sentence</button>
+          <button type="button" class="btn btn-sm" id="btn-stop-strip" aria-pressed="false">Naive stop-word strip</button>
+          <button type="button" class="btn btn-sm" id="btn-stop-rewrite" aria-pressed="false">Smart concise rewrite</button>
+        </div>
+        <div class="card-muted mono" id="stop-out" style="font-size:0.9rem;"></div>
+        <div class="feedback info" id="stop-note" style="font-size:0.88rem;"></div>
+      </div>
+
+      <!-- 6.5 RAG vs Fine-Tuning -->
+      <div class="subpanel" id="strat-rag" hidden>
+        <h3>5. RAG vs. Fine-Tuning: Don’t Train When You Can Look Up</h3>
+        <p class="prose">Pick the scenario below to see whether to stuff context, retrieve facts dynamically with <strong>RAG</strong>, or <strong>fine-tune</strong> the model.</p>
+        <div class="action-row" style="margin-top:0; margin-bottom:0.85rem;">
+          <button type="button" class="btn btn-sm" data-rag="facts" aria-pressed="true">Fresh 500-page manual</button>
+          <button type="button" class="btn btn-sm" data-rag="style" aria-pressed="false">Strict grading rubric &amp; tone</button>
+          <button type="button" class="btn btn-sm" data-rag="both" aria-pressed="false">Hospital policy + brand voice</button>
+        </div>
+        <div class="card-muted" id="rag-out" style="font-size:0.92rem;"></div>
+        <table class="data-table" style="margin-top:0.85rem;">
+          <thead><tr><th>Method</th><th>Best For</th><th>Cost / Effort</th></tr></thead>
+          <tbody>
+            <tr><td><strong>RAG (Retrieval)</strong></td><td>Up-to-date facts, citations, private docs</td><td>Low; swap documents anytime without retraining.</td></tr>
+            <tr><td><strong>Fine-Tuning / LoRA</strong></td><td>Consistent tone, JSON schema, shorter system prompts</td><td>Medium; requires curated training examples.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="pager">
+      <button type="button" class="btn btn-ghost" data-jump="4">&larr; Cost &amp; Speed</button>
+      <button type="button" class="btn btn-primary" data-jump="6">Next: Mastery Quiz &rarr;</button>
+    </div>
+  </section>
+
+  <!-- CH 7: QUIZ & CHEAT SHEET -->
+  <section class="panel" role="tabpanel" id="panel-6" aria-labelledby="tab-6" hidden>
+    <header class="chapter-head">
+      <p class="kicker">Chapter 07 · Check Your Understanding</p>
+      <h2>Mastery Quiz &amp; Quick Cheat Sheet</h2>
+      <p class="chapter-lead">Test everything you just practiced across six realistic scenarios.</p>
+    </header>
+
+    <div class="score-banner">
+      <div>
+        <div style="font-weight:700; font-size:1.05rem;">Your Quiz Score</div>
+        <div style="font-size:0.86rem; color:var(--muted);" id="quiz-sub">Answer all 6 questions and click Calculate final score.</div>
+      </div>
+      <div class="score-big" id="quiz-score">— / 6</div>
+    </div>
+
+    <div id="quiz-container"></div>
+
+    <div class="action-row">
+      <button type="button" class="btn btn-primary" id="btn-score-quiz">Calculate final score</button>
+      <button type="button" class="btn btn-ghost" id="btn-clear-quiz">Clear answers</button>
+    </div>
+    <div class="feedback" id="quiz-review" hidden></div>
+
+    <div class="card" style="margin-top:1.4rem;">
+      <h3>One-Glance Token &amp; Context Cheat Sheet</h3>
+      <table class="data-table">
+        <thead><tr><th>Rule / Concept</th><th>Remember This</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Token ratio</strong></td><td>1,000 tokens ≈ 750 English words (~4 characters per token).</td></tr>
+          <tr><td><strong>Leading spaces</strong></td><td>Modern BPE attaches leading spaces to the next word (<span class="mono">“·sun”</span> = 1 token).</td></tr>
+          <tr><td><strong>Spelling &amp; math</strong></td><td>Models see integer IDs, not letters—so counting ‘r’s or aligning big digits is hard.</td></tr>
+          <tr><td><strong>Context window</strong></td><td>Input + output + reasoning tokens share one ceiling; older turns slide off when full.</td></tr>
+          <tr><td><strong>Lost in the middle</strong></td><td>Put critical rules at the start (pinned) or repeat at the end for best recall.</td></tr>
+          <tr><td><strong>Beating limits</strong></td><td>Chunk <em>with overlap</em>, summarize periodically, use RAG for facts, never blindly strip <span class="mono">“not”</span>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pager">
+      <button type="button" class="btn btn-ghost" data-jump="5">&larr; 5 Strategies</button>
+      <button type="button" class="btn btn-secondary" data-jump="0">Back to Chapter 1</button>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <span>Tokens &amp; Context Windows · Self-Contained Module</span>
+  <span>All demos (tokenizer, BPE merges, context window &amp; cost estimator) run 100% offline in your browser.</span>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ========= UTILITIES & STATE ========= */
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  var state = {
+    theme: "light", size: "100%", space: "standard", motion: "standard",
+    tab: 0, hero: 0,
+    showIds: true, showSpaces: true,
+    qWord: "strawberry", qView: "llm", qMath: "easy", jsonPretty: true,
+    ctxPart: 0, ctxPinned: true, midPos: "start",
+    costTier: "std",
+    strat: "trunc", truncMode: "tail", truncKeep: 14,
+    chunkSize: 14, chunkOv: 4,
+    stopMode: "raw", ragPick: "facts",
+    quiz: {}, quizScored: false
+  };
+
+  function applyPrefs() {
+    var html = document.documentElement;
+    html.setAttribute("data-theme", state.theme);
+    html.setAttribute("data-spacing", state.space);
+    html.setAttribute("data-motion", state.motion);
+    html.style.fontSize = state.size;
+    var qk = document.getElementById("btn-theme-quick");
+    if (qk) qk.textContent = "Theme: " + (state.theme === "dark" ? "Dark" : "Light");
+    document.querySelectorAll("button[data-theme]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-theme") === state.theme)); });
+    document.querySelectorAll("button[data-size]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-size") === state.size)); });
+    document.querySelectorAll("button[data-space]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-space") === state.space)); });
+    document.querySelectorAll("button[data-motion]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-motion") === state.motion)); });
+    renderLangTax();
+    renderMidCurve();
+  }
+
+  function setTab(idx, scrollTop) {
+    state.tab = idx;
+    for (var i = 0; i < 7; i++) {
+      var tb = document.getElementById("tab-" + i);
+      var pn = document.getElementById("panel-" + i);
+      if (tb) tb.setAttribute("aria-selected", String(i === idx));
+      if (pn) pn.hidden = i !== idx;
+    }
+    var pf = document.getElementById("progress-fill");
+    if (pf) pf.style.width = (((idx + 1) / 7) * 100).toFixed(2) + "%";
+    var cm = document.getElementById("chapter-meta");
+    if (cm) cm.textContent = "Chapter " + (idx + 1) + " of 7 · Self-contained interactive lesson";
+    if (scrollTop && typeof window.scrollTo === "function") window.scrollTo(0, 0);
+  }
+
+  /* ========= OFFLINE LEADING-SPACE BPE-STYLE TOKENIZER ========= */
+  var KNOWN_SUBS = ["un","pre","re","anti","dis","mis","over","under","sub","inter","trans","tion","sion","ment","ness","able","ible","ing","ies","ed","ly","er","est","ive","ize","ise","ous","ful","less","ship"];
+  var KNOWN_WORDS = {
+    "The": 976, "the": 290, " sun": 8913, " rises": 42108, " in": 306, " the": 290, " east": 16842,
+    ",": 11, ".": 13, "!": 0, "?": 30, " and": 326, " is": 382, " are": 553, " to": 316, " of": 328,
+    " a": 261, " for": 395, " not": 625, " with": 483, " that": 484, " you": 481, " this": 495,
+    " always": 3691, " before": 2274, " after": 1916, "AI": 17527, " AI": 20837, " model": 2359,
+    " models": 6562, " token": 6212, " tokens": 19860, " context": 3972, " window": 6361
+  };
+  function stableId(str) {
+    if (KNOWN_WORDS[str] !== undefined) return KNOWN_WORDS[str];
+    var h = 5381;
+    for (var i = 0; i < str.length; i++) h = ((h << 5) + h) + str.charCodeAt(i);
+    return 1000 + (Math.abs(h) % 198000);
+  }
+  function tokenize(text) {
+    if (!text) return [];
+    // Attach single leading spaces to following word/chunk (matching real BPE style)
+    var re = / ?(?:[A-Za-zÀ-ÿ]+|[0-9]{1,3}|[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\sA-Za-zÀ-ÿ0-9]|\s+)/g;
+    var raw = text.match(re) || [];
+    var out = [];
+    raw.forEach(function (chunk) {
+      if (chunk === "\n") { out.push({ text: "\\n", raw: "\n", id: 198 }); return; }
+      if (/^ {2,}$/.test(chunk)) { out.push({ text: chunk, raw: chunk, id: 220 + chunk.length }); return; }
+      // Check emoji surrogate pair (splits into 2-3 byte-like tokens in BPE)
+      if (/[\uD800-\uDBFF][\uDC00-\uDFFF]/.test(chunk)) {
+        var sp = chunk[0] === " " ? " " : "";
+        var em = chunk.trim();
+        out.push({ text: sp + em + "[b1]", raw: sp + em, id: stableId(em + "1") });
+        out.push({ text: "[b2]", raw: "", id: stableId(em + "2") });
+        return;
+      }
+      // Numbers already capped at 1-3 digits by regex
+      if (/^ ?[0-9]+$/.test(chunk)) { out.push({ text: chunk, raw: chunk, id: stableId(chunk) }); return; }
+      // Non-Latin / accented words split more aggressively (illustrating token tax)
+      var lead = chunk[0] === " " ? " " : "";
+      var body = lead ? chunk.slice(1) : chunk;
+      if (/[^\x00-\x7F]/.test(body)) {
+        for (var i = 0; i < body.length; i += 2) {
+          var part = (i === 0 ? lead : "") + body.slice(i, i + 2);
+          out.push({ text: part, raw: part, id: stableId(part) });
+        }
+        return;
+      }
+      // Special known splits (for famous classroom teaching examples)
+      var lo = body.toLowerCase();
+      if (lo === "strawberry") {
+        ["straw", "berry"].forEach(function (p, i) {
+          var s = (i === 0 ? lead : "") + p;
+          out.push({ text: s, raw: s, id: stableId(s) });
+        });
+        return;
+      }
+      if (lo === "blueberry") {
+        ["blue", "berry"].forEach(function (p, i) {
+          var s = (i === 0 ? lead : "") + p;
+          out.push({ text: s, raw: s, id: stableId(s) });
+        });
+        return;
+      }
+      if (lo === "unbelievable") {
+        ["un", "believ", "able"].forEach(function (p, i) {
+          var s = (i === 0 ? lead : "") + p;
+          out.push({ text: s, raw: s, id: stableId(s) });
+        });
+        return;
+      }
+      if (lo === "mississippi") {
+        ["Miss", "iss", "ippi"].forEach(function (p, i) {
+          var s = (i === 0 ? lead : "") + (body[0] === "M" && i === 0 ? p : p.toLowerCase());
+          out.push({ text: s, raw: s, id: stableId(s) });
+        });
+        return;
+      }
+      if (lo === "tennessee") {
+        ["Ten", "nes", "see"].forEach(function (p, i) {
+          var s = (i === 0 ? lead : "") + (body[0] === "T" ? p : p.toLowerCase());
+          out.push({ text: s, raw: s, id: stableId(s) });
+        });
+        return;
+      }
+      // Subword split for longer English words (>7 chars)
+      if (/^[A-Za-z]+$/.test(body) && body.length > 7) {
+        var pieces = [], cur = body;
+        for (var p = 0; p < KNOWN_SUBS.length; p++) {
+          var pre = KNOWN_SUBS[p];
+          if (p < 10 && cur.toLowerCase().startsWith(pre) && cur.length > pre.length + 3) {
+            pieces.push(cur.slice(0, pre.length));
+            cur = cur.slice(pre.length);
+            break;
+          }
+        }
+        var sufFound = "";
+        for (var sIdx = 10; sIdx < KNOWN_SUBS.length; sIdx++) {
+          var suf = KNOWN_SUBS[sIdx];
+          if (cur.toLowerCase().endsWith(suf) && cur.length > suf.length + 2) {
+            sufFound = cur.slice(cur.length - suf.length);
+            cur = cur.slice(0, cur.length - suf.length);
+            break;
+          }
+        }
+        if (cur) pieces.push(cur);
+        if (sufFound) pieces.push(sufFound);
+        pieces.forEach(function (pc, idx) {
+          var full = (idx === 0 ? lead : "") + pc;
+          out.push({ text: full, raw: full, id: stableId(full) });
+        });
+        return;
+      }
+      out.push({ text: chunk, raw: chunk, id: stableId(chunk) });
+    });
+    return out;
+  }
+
+  /* ========= CH 1: HERO PIPELINE ========= */
+  var HERO_SAMPLES = [
+    "The sun rises in the east.",
+    "How many r's in strawberry?",
+    "Total: 483927 + 918274"
+  ];
+  function renderHero(idx) {
+    state.hero = idx;
+    document.querySelectorAll("button[data-hero]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(Number(b.getAttribute("data-hero")) === idx));
+    });
+    var text = HERO_SAMPLES[idx] || HERO_SAMPLES[0];
+    var toks = tokenize(text);
+    var chips = toks.map(function (t, i) {
+      return '<span class="mini-chip c' + (i % 3) + '">' + esc(t.text.replace(/ /g, "·")) + '</span>';
+    }).join("");
+    var ids = toks.map(function (t) {
+      return '<span class="mini-chip">' + t.id + '</span>';
+    }).join("");
+    document.getElementById("hero-pipe").innerHTML =
+      '<div class="pipe-step"><span class="pipe-idx">01</span><div><div class="pipe-label">Human Text</div><div class="pipe-val" style="font-weight:700;">“' + esc(text) + '”</div></div></div>' +
+      '<div class="pipe-step"><span class="pipe-idx">02</span><div><div class="pipe-label">Subword Tokens (' + toks.length + ') · “·” = leading space</div><div class="pipe-val">' + chips + '</div></div></div>' +
+      '<div class="pipe-step"><span class="pipe-idx">03</span><div><div class="pipe-label">Integer Token IDs (what the LLM actually reads)</div><div class="pipe-val">' + ids + '</div></div></div>' +
+      '<div class="pipe-step"><span class="pipe-idx">04</span><div><div class="pipe-label">Context Window Slots Used</div><div class="pipe-val">' + toks.length + ' / 128,000 slots (~' + ((toks.length / 128000) * 100).toFixed(4) + '%)</div></div></div>';
+  }
+
+  /* ========= CH 2: LIVE TOKENIZER & BPE MERGE LAB ========= */
+  var TOK_PRESETS = {
+    en: "The sun rises in the east, and unbelievable discoveries happen daily.",
+    straw: "How many r's appear in strawberry, blueberry, and Tennessee?",
+    num: "Invoice #483927 totals $12,845.99 after adding 918274 items.",
+    code: "def greet(name):\n    return f\"Hello, {name}!\"",
+    multi: "¡Hola! La educación abierta es increíble 🚀📚"
+  };
+  function renderTokenizer() {
+    var inp = document.getElementById("tok-input");
+    var out = document.getElementById("tok-output");
+    if (!inp || !out) return;
+    var text = inp.value || "";
+    var toks = tokenize(text);
+    out.classList.toggle("show-ids", state.showIds);
+    document.getElementById("btn-tok-ids").setAttribute("aria-pressed", String(state.showIds));
+    document.getElementById("btn-tok-spaces").setAttribute("aria-pressed", String(state.showSpaces));
+
+    if (!toks.length) {
+      out.innerHTML = '<span style="color:var(--muted); font-size:0.86rem;">Start typing to see tokens appear live…</span>';
+    } else {
+      out.innerHTML = toks.map(function (t, i) {
+        var disp = esc(t.text);
+        if (state.showSpaces) disp = disp.replace(/ /g, '<span class="tok-sp">·</span>');
+        return '<span class="tok tok-' + (i % 5) + '"><span>' + disp + '</span><span class="tok-id">' + t.id + '</span></span>';
+      }).join("");
+    }
+    var words = text.trim() ? text.trim().split(/\s+/).length : 0;
+    var ratio = toks.length ? (text.length / toks.length).toFixed(1) : "0";
+    document.getElementById("tok-stat-t").textContent = String(toks.length);
+    document.getElementById("tok-stat-c").textContent = String(text.length);
+    document.getElementById("tok-stat-w").textContent = String(words);
+    document.getElementById("tok-stat-r").textContent = ratio;
+    document.getElementById("tok-bar-kpi").textContent = toks.length + " tokens · " + ratio + " chars/tok";
+  }
+
+  /* BPE Merge Lab */
+  var BPE_INIT = [
+    { syms: ["l","o","w","</w>"], cnt: 5 },
+    { syms: ["l","o","w","e","s","t","</w>"], cnt: 2 },
+    { syms: ["n","e","w","e","r","</w>"], cnt: 6 },
+    { syms: ["w","i","d","e","r","</w>"], cnt: 3 }
+  ];
+  var BPE_MAX = 8;
+  var bpe = { step: 0, words: [], rules: [] };
+  function bpeReset() {
+    bpe.step = 0;
+    bpe.words = BPE_INIT.map(function (w) { return { syms: w.syms.slice(), cnt: w.cnt }; });
+    bpe.rules = [];
+    renderBpe();
+  }
+  function bpeTopPairs() {
+    var counts = {};
+    bpe.words.forEach(function (w) {
+      for (var i = 0; i < w.syms.length - 1; i++) {
+        var key = w.syms[i] + "\t" + w.syms[i + 1];
+        counts[key] = (counts[key] || 0) + w.cnt;
+      }
+    });
+    return Object.keys(counts).map(function (k) {
+      var ps = k.split("\t");
+      return { a: ps[0], b: ps[1], merged: ps[0] + ps[1], count: counts[k] };
+    }).sort(function (x, y) { return y.count - x.count || x.merged.localeCompare(y.merged); });
+  }
+  function bpeStepOnce() {
+    if (bpe.step >= BPE_MAX) return;
+    var pairs = bpeTopPairs();
+    if (!pairs.length) return;
+    var top = pairs[0];
+    bpe.words.forEach(function (w) {
+      var next = [], i = 0;
+      while (i < w.syms.length) {
+        if (i < w.syms.length - 1 && w.syms[i] === top.a && w.syms[i + 1] === top.b) {
+          next.push(top.merged); i += 2;
+        } else {
+          next.push(w.syms[i]); i++;
+        }
+      }
+      w.syms = next;
+    });
+    bpe.step++;
+    bpe.rules.push({ a: top.a, b: top.b, m: top.merged, c: top.count });
+    renderBpe();
+  }
+  function renderBpe() {
+    var pairs = bpeTopPairs();
+    var top = bpe.step < BPE_MAX && pairs.length ? pairs[0] : null;
+    var symTotal = 0;
+    var mergedSet = {};
+    bpe.rules.forEach(function (r) { mergedSet[r.m] = true; });
+    document.getElementById("bpe-corpus").innerHTML = bpe.words.map(function (w) {
+      symTotal += w.syms.length * w.cnt;
+      var symsHtml = "";
+      for (var i = 0; i < w.syms.length; i++) {
+        var s = w.syms[i];
+        var isPair = top && ((i < w.syms.length - 1 && s === top.a && w.syms[i + 1] === top.b) || (i > 0 && w.syms[i - 1] === top.a && s === top.b));
+        var cls = "bpe-sym" + (isPair ? " is-pair" : mergedSet[s] ? " is-merged" : "");
+        symsHtml += '<span class="' + cls + '">' + esc(s) + '</span>';
+      }
+      return '<div class="bpe-word"><span style="color:var(--muted); margin-right:0.25rem; font-size:0.75rem;">×' + w.cnt + '</span>' + symsHtml + '</div>';
+    }).join("");
+
+    document.getElementById("bpe-sym-count").textContent = "total tokens: " + symTotal;
+    document.getElementById("bpe-bar-kpi").textContent = "step " + bpe.step + " / " + BPE_MAX;
+    document.getElementById("bpe-idx").textContent = "0" + bpe.step;
+    document.getElementById("bpe-vocab-n").textContent = bpe.rules.length + " merges";
+    document.getElementById("btn-bpe-step").disabled = bpe.step >= BPE_MAX || !pairs.length;
+    document.getElementById("btn-bpe-all").disabled = bpe.step >= BPE_MAX || !pairs.length;
+
+    document.getElementById("bpe-freqs").innerHTML = pairs.slice(0, 3).map(function (p, i) {
+      return '<div style="display:flex; justify-content:space-between; align-items:center; padding:0.28rem 0.48rem; border-radius:5px; margin-bottom:0.25rem; background:' + (i === 0 ? "var(--copper-soft)" : "var(--subtle)") + '; font-family:var(--font-mono); font-size:0.79rem;">' +
+        '<span><strong>' + esc(p.a) + '</strong> + <strong>' + esc(p.b) + '</strong> → ' + esc(p.merged) + '</span>' +
+        '<span style="font-weight:700; color:' + (i === 0 ? "var(--copper)" : "var(--muted)") + ';">' + p.count + '×</span></div>';
+    }).join("") || '<span style="font-size:0.82rem; color:var(--muted);">No pairs left to merge.</span>';
+
+    document.getElementById("bpe-rules").innerHTML = bpe.rules.map(function (r, i) {
+      return '<span class="mini-chip c0">' + (i + 1) + '. ' + esc(r.a) + '+' + esc(r.b) + '→' + esc(r.m) + '</span>';
+    }).join("") || '<span style="color:var(--muted);">No merges learned yet.</span>';
+
+    document.getElementById("bpe-kpi").textContent = top ? top.a + " + " + top.b + " (" + top.count + "×)" : "Done!";
+    var last = bpe.rules[bpe.rules.length - 1];
+    document.getElementById("bpe-title").textContent = last ? "Merged “" + last.a + "” + “" + last.b + "” → “" + last.m + "”" : "Start with individual characters";
+    document.getElementById("bpe-desc").innerHTML = last
+      ? "Every occurrence fused across the corpus, shrinking total tokens down to <strong>" + symTotal + "</strong>. Real BPE repeats this simple loop 50K–200K times on internet-scale text!"
+      : "Click <strong>Merge next pair</strong> to fuse the single most frequent adjacent pair across the entire corpus—exactly how real tokenizers build a vocabulary of 50K–200K subwords.";
+  }
+
+  /* ========= CH 3: QUIRKS ========= */
+  var Q_WORDS = {
+    strawberry: { target: "r", count: 3, tokens: ["straw", "berry"] },
+    blueberry: { target: "r", count: 2, tokens: ["blue", "berry"] },
+    mississippi: { target: "s", count: 4, tokens: ["Miss", "iss", "ippi"] },
+    Tennessee: { target: "e", count: 4, tokens: ["Ten", "nes", "see"] }
+  };
+  function renderQuirks() {
+    document.querySelectorAll("button[data-qword]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-qword") === state.qWord)); });
+    document.getElementById("btn-qview-llm").setAttribute("aria-pressed", String(state.qView === "llm"));
+    document.getElementById("btn-qview-human").setAttribute("aria-pressed", String(state.qView === "human"));
+    var qw = Q_WORDS[state.qWord];
+    var wOut = document.getElementById("quirk-word-out");
+    if (state.qView === "llm") {
+      wOut.innerHTML = '<div style="display:flex; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.55rem;">' +
+        qw.tokens.map(function (t, i) {
+          return '<span class="tok tok-' + i + '" style="padding:0.35rem 0.65rem;"><span>' + esc(t) + '</span><span style="font-size:0.68rem; color:var(--muted);">ID ' + stableId(t) + '</span></span>';
+        }).join("") + '</div>' +
+        '<div style="font-size:0.84rem; color:var(--muted);">The model receives just <strong>' + qw.tokens.length + ' integer IDs</strong>. Unless it first spells the word out token-by-token, counting “' + qw.target + '” is surprisingly error-prone!</div>';
+    } else {
+      var chars = state.qWord.split("").map(function (ch) {
+        var hit = ch.toLowerCase() === qw.target;
+        return '<span class="mini-chip' + (hit ? " c2" : "") + '" style="font-size:0.95rem; padding:0.2rem 0.42rem;">' + esc(ch) + '</span>';
+      }).join("");
+      wOut.innerHTML = '<div style="display:flex; flex-wrap:wrap; gap:0.24rem; margin-bottom:0.55rem;">' + chars + '</div>' +
+        '<div style="font-size:0.84rem;">Humans see individual letters immediately: <strong>' + qw.count + ' “' + qw.target + '”s</strong> highlighted in copper.</div>';
+    }
+
+    document.querySelectorAll("button[data-qmath]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-qmath") === state.qMath)); });
+    var expr = state.qMath === "easy" ? "42 + 17" : "483927 + 918274";
+    var mToks = tokenize(expr);
+    document.getElementById("quirk-math-out").innerHTML =
+      '<div style="display:flex; flex-wrap:wrap; gap:0.3rem; margin-bottom:0.5rem;">' +
+      mToks.map(function (t, i) { return '<span class="tok tok-' + (i % 3) + '"><span>' + esc(t.text.replace(/ /g, "·")) + '</span></span>'; }).join("") +
+      '</div><div style="font-size:0.84rem; color:var(--muted);">' +
+      (state.qMath === "easy"
+        ? "Small numbers stay intact as single tokens—easy for an LLM to recall directly."
+        : "Large digits fragment into <strong>3-digit chunks</strong> (<span class='mono'>483 | 927</span>), hiding column alignment for carries unless the model writes out step-by-step work!") + '</div>';
+
+    var jObj = { student: "Maya Patel", course: "AI 101", tokens_used: 412, passed: true };
+    var jTxt = state.jsonPretty ? JSON.stringify(jObj, null, 2) : JSON.stringify(jObj);
+    var pToks = tokenize(JSON.stringify(jObj, null, 2)).length;
+    var mTokN = tokenize(JSON.stringify(jObj)).length;
+    document.getElementById("btn-json-pretty").setAttribute("aria-pressed", String(state.jsonPretty));
+    document.getElementById("btn-json-min").setAttribute("aria-pressed", String(!state.jsonPretty));
+    document.getElementById("quirk-json-out").textContent = jTxt;
+    document.getElementById("quirk-json-kpi").innerHTML = state.jsonPretty
+      ? "<strong>Pretty JSON: " + pToks + " tokens</strong> (vs. " + mTokN + " compact). Newlines and indentation add ~" + Math.round(((pToks - mTokN) / mTokN) * 100) + "% overhead!"
+      : "<strong>Compact JSON: " + mTokN + " tokens.</strong> Same exact data, saving " + (pToks - mTokN) + " tokens on every request!";
+  }
+
+  function renderLangTax() {
+    var svg = document.getElementById("lang-tax-svg");
+    if (!svg) return;
+    var rows = [
+      ["English", 10, "var(--accent-btn)"],
+      ["Spanish", 13, "var(--teal)"],
+      ["French", 14, "var(--teal)"],
+      ["Arabic", 22, "#A84D12"],
+      ["Japanese", 24, "#A84D12"],
+      ["Hindi", 29, "#9B2242"]
+    ];
+    svg.innerHTML = rows.map(function (r, i) {
+      var y = 16 + i * 32, bw = Math.round((r[1] / 32) * 305);
+      return '<text x="12" y="' + (y + 16) + '" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="var(--ink)">' + r[0] + '</text>' +
+        '<rect x="92" y="' + y + '" width="305" height="22" rx="5" fill="var(--subtle)" stroke="var(--border)" />' +
+        '<rect x="92" y="' + y + '" width="' + bw + '" height="22" rx="5" fill="' + r[2] + '" />' +
+        '<text x="406" y="' + (y + 15) + '" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700" fill="var(--ink)">~' + r[1] + '</text>';
+    }).join("");
+  }
+
+  /* ========= CH 4: SLIDING CONTEXT WINDOW ========= */
+  var CTX_PARTS = [
+    { num: "01", title: "System Prompt", desc: "Developer rules telling the AI how to behave. When pinned, it stays locked inside active memory even as old messages overflow.", focus: ["ctx-box-list", "ctx-box-bar"] },
+    { num: "02", title: "Active History", desc: "Every prior turn still inside the budget gets re-sent with your new message—LLMs don't remember anything outside this bar!", focus: ["ctx-box-list", "ctx-box-bar"] },
+    { num: "03", title: "Overflow Cliff", desc: "Once total tokens exceed the ceiling, oldest unpinned messages fall off the cliff and vanish completely from the model’s view.", focus: ["ctx-box-list"] },
+    { num: "04", title: "Output Reserve", desc: "Part of the window must stay free so the model has room to write its answer without truncating mid-sentence.", focus: ["ctx-box-bar"] },
+    { num: "05", title: "Lost in the Middle", desc: "Even inside massive windows, recall follows a U-curve—facts buried in the middle get missed more often than those at the start or end.", focus: ["ctx-box-mid"] }
+  ];
+  var CTX_MAX = 200, CTX_RESERVE = 40;
+  var CTX_SCRIPT = [
+    { role: "User", txt: "Plan a 2-week study schedule for AI 101.", tok: 24 },
+    { role: "AI", txt: "Sure—Week 1 covers history & ML; Week 2 covers nets.", tok: 26 },
+    { role: "User", txt: "Add daily 20-minute review blocks for quiz prep.", tok: 28 },
+    { role: "AI", txt: "Done! Added 20-min flashcard sessions each evening.", tok: 26 },
+    { role: "User", txt: "Swap Tuesday for the interactive BPE lab.", tok: 24 },
+    { role: "AI", txt: "Updated Tuesday with hands-on BPE merge exercises.", tok: 27 },
+    { role: "User", txt: "Wait—what were my original formatting rules?", tok: 25 }
+  ];
+  var ctxState = { turns: [] };
+  function ctxReset() {
+    ctxState.turns = [
+      { role: "System", txt: "Always reply concisely in bullet points.", tok: 30, sys: true },
+      CTX_SCRIPT[0],
+      CTX_SCRIPT[1]
+    ];
+    renderCtx();
+  }
+  function ctxSetPart(idx) {
+    state.ctxPart = idx;
+    document.querySelectorAll("button[data-ctx-part]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(Number(b.getAttribute("data-ctx-part")) === idx));
+    });
+    var p = CTX_PARTS[idx] || CTX_PARTS[0];
+    document.getElementById("ctx-active-num").textContent = p.num;
+    document.getElementById("ctx-active-title").textContent = p.title;
+    document.getElementById("ctx-active-desc").textContent = p.desc;
+    document.getElementById("ctx-active-val").textContent = idx === 0 ? (state.ctxPinned ? "Pinned" : "Unpinned") : (idx === 4 ? (state.midPos === "mid" ? "~62% recall" : "~91% recall") : CTX_RESERVE + " tok");
+    document.getElementById("ctx-active-sub").textContent = idx === 0 ? (state.ctxPinned ? "survives overflow" : "can be evicted!") : (idx === 4 ? "attention curve" : "reply reserve");
+    ["ctx-box-bar", "ctx-box-list", "ctx-box-mid"].forEach(function (id) {
+      document.getElementById(id).classList.toggle("is-focus", p.focus.indexOf(id) !== -1);
+    });
+  }
+  function renderCtx() {
+    var avail = CTX_MAX - CTX_RESERVE; // 160 tok for prompt+history
+    var usedSys = 0, usedHist = 0, usedUsr = 0, evictedCount = 0;
+    var marked = ctxState.turns.map(function (t, i) { return { t: t, i: i, evicted: false }; });
+
+    // Calculate from newest backwards so newest always stays inside
+    var budget = avail;
+    if (state.ctxPinned && marked[0] && marked[0].t.sys) {
+      budget -= marked[0].t.tok;
+      usedSys = marked[0].t.tok;
+    }
+    for (var j = marked.length - 1; j >= 0; j--) {
+      if (state.ctxPinned && marked[j].t.sys) continue;
+      if (budget >= marked[j].t.tok) {
+        budget -= marked[j].t.tok;
+        if (marked[j].t.sys) usedSys = marked[j].t.tok;
+        else if (j === marked.length - 1) usedUsr = marked[j].t.tok;
+        else usedHist += marked[j].t.tok;
+      } else {
+        marked[j].evicted = true;
+        evictedCount++;
+      }
+    }
+    var usedTotal = usedSys + usedHist + usedUsr + CTX_RESERVE;
+    var freeTok = Math.max(0, CTX_MAX - usedTotal);
+    var p = function (n) { return ((n / CTX_MAX) * 100).toFixed(1) + "%"; };
+
+    document.getElementById("ctx-visual-bar").innerHTML =
+      (usedSys ? '<div class="ctx-seg is-sys" style="width:' + p(usedSys) + '">Sys</div>' : "") +
+      (usedHist ? '<div class="ctx-seg is-hist" style="width:' + p(usedHist) + '">History (' + usedHist + ')</div>' : "") +
+      (usedUsr ? '<div class="ctx-seg is-usr" style="width:' + p(usedUsr) + '">New</div>' : "") +
+      '<div class="ctx-seg is-out" style="width:' + p(CTX_RESERVE) + '">Reply</div>' +
+      (freeTok > 0 ? '<div class="ctx-seg is-free" style="width:' + p(freeTok) + '">' + (freeTok >= 22 ? freeTok + " free" : "") + '</div>' : "");
+
+    document.getElementById("ctx-list").innerHTML = marked.map(function (m) {
+      var cls = "ctx-item" + (m.evicted ? " is-evicted" : m.t.sys ? " is-sys" : "");
+      return '<li class="' + cls + '"><span class="ctx-badge">' + (m.evicted ? "EVICTED" : m.t.role) + '</span>' +
+        '<span>' + esc(m.t.txt) + '</span><span class="mono" style="font-size:0.74rem; color:var(--muted);">' + m.t.tok + ' tok</span></li>';
+    }).join("");
+
+    document.getElementById("ctx-bar-kpi").textContent = usedTotal + " / " + CTX_MAX + " demo tok";
+    document.getElementById("ctx-evict-lbl").textContent = evictedCount + " message" + (evictedCount === 1 ? "" : "s") + " evicted";
+    var pb = document.getElementById("btn-ctx-pin");
+    pb.setAttribute("aria-pressed", String(state.ctxPinned));
+    pb.textContent = "System prompt: " + (state.ctxPinned ? "Pinned" : "Unpinned");
+    document.getElementById("btn-ctx-add").disabled = ctxState.turns.length >= CTX_SCRIPT.length + 1;
+    renderMidCurve();
+    ctxSetPart(state.ctxPart);
+  }
+  function renderMidCurve() {
+    var svg = document.getElementById("mid-svg");
+    if (!svg) return;
+    var pts = { start: [58, 34, "~93%", "var(--ok)"], mid: [210, 108, "~61%", "var(--copper)"], end: [362, 42, "~89%", "var(--ok)"] };
+    var cur = pts[state.midPos] || pts.start;
+    document.querySelectorAll("button[data-mid]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-mid") === state.midPos)); });
+    document.getElementById("mid-est-lbl").textContent = (state.midPos === "start" ? "Start: " : state.midPos === "mid" ? "Middle: " : "End: ") + cur[2];
+    svg.innerHTML =
+      '<line x1="36" y1="138" x2="388" y2="138" stroke="var(--border-strong)" stroke-width="1.2" />' +
+      '<path d="M 46 30 Q 210 184 374 38" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" />' +
+      '<circle cx="' + cur[0] + '" cy="' + cur[1] + '" r="8" fill="' + cur[3] + '" stroke="#FFFFFF" stroke-width="2" />' +
+      '<text x="' + cur[0] + '" y="' + (cur[1] - 13) + '" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="var(--ink)">' + cur[2] + '</text>' +
+      '<text x="46" y="156" font-family="ui-monospace, monospace" font-size="10" fill="var(--muted)">Start</text>' +
+      '<text x="210" y="156" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" fill="var(--muted)">Middle of context</text>' +
+      '<text x="374" y="156" text-anchor="end" font-family="ui-monospace, monospace" font-size="10" fill="var(--muted)">End</text>';
+  }
+
+  /* ========= CH 5: COST & SPEED ========= */
+  var TIERS = {
+    mini: { name: "Fast / Mini", inR: 0.15, outR: 0.60, speed: "~150 tok/s" },
+    std: { name: "Standard", inR: 2.50, outR: 10.00, speed: "~75 tok/s" },
+    reason: { name: "Deep Reasoning", inR: 5.00, outR: 15.00, speed: "~40 tok/s" }
+  };
+  function renderCost() {
+    var tr = TIERS[state.costTier] || TIERS.std;
+    document.querySelectorAll("button[data-tier]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-tier") === state.costTier)); });
+    var sys = Number(document.getElementById("s-sys").value);
+    var doc = Number(document.getElementById("s-doc").value);
+    var usr = Number(document.getElementById("s-usr").value);
+    var out = Number(document.getElementById("s-out").value);
+    var rsn = Number(document.getElementById("s-rsn").value);
+    var fmt = function (n) { return n.toLocaleString("en-US"); };
+    document.getElementById("v-sys").textContent = fmt(sys);
+    document.getElementById("v-doc").textContent = fmt(doc);
+    document.getElementById("v-usr").textContent = fmt(usr);
+    document.getElementById("v-out").textContent = fmt(out);
+    document.getElementById("v-rsn").textContent = fmt(rsn);
+
+    var inTok = sys + doc + usr;
+    var outTok = out + rsn;
+    var total = inTok + outTok;
+    var inCost1k = (inTok / 1000) * tr.inR;
+    var outCost1k = (outTok / 1000) * tr.outR;
+    var totCost1k = inCost1k + outCost1k;
+
+    document.getElementById("cost-tier-lbl").textContent = "$" + tr.inR.toFixed(2) + " in / $" + tr.outR.toFixed(2) + " out per 1M";
+    document.getElementById("cost-total-tok").textContent = fmt(total);
+    document.getElementById("cost-per-1k").textContent = "$" + totCost1k.toFixed(2);
+    document.getElementById("cost-in-share").textContent = "$" + inCost1k.toFixed(2);
+    document.getElementById("cost-out-share").textContent = "$" + outCost1k.toFixed(2);
+    document.getElementById("cost-bar-kpi").textContent = fmt(total) + " / 128,000 (" + ((total / 128000) * 100).toFixed(1) + "%)";
+
+    var p = function (n) { return Math.min(100, (n / Math.max(1, total)) * 100).toFixed(1) + "%"; };
+    document.getElementById("cost-visual-bar").innerHTML =
+      '<div class="ctx-seg is-sys" style="width:' + p(sys) + '"></div>' +
+      '<div class="ctx-seg is-hist" style="width:' + p(doc + usr) + '">' + (inTok > total * 0.2 ? "Input" : "") + '</div>' +
+      '<div class="ctx-seg is-usr" style="width:' + p(outTok) + '">' + (outTok > total * 0.14 ? "Out+Rsn" : "") + '</div>';
+
+    var estSec = (outTok / (state.costTier === "mini" ? 150 : state.costTier === "reason" ? 40 : 75)).toFixed(1);
+    document.getElementById("cost-speed-note").innerHTML =
+      "<strong>Estimated reply time: ~" + estSec + " s</strong> (" + tr.speed + " sequential decode). Notice that " +
+      (outCost1k > inCost1k ? "<strong>output + reasoning</strong> dominates the bill even with fewer tokens!" : "large attached documents drive your <strong>input</strong> bill—consider RAG or caching.");
+  }
+
+  /* ========= CH 6: FIVE STRATEGIES ========= */
+  function setStrat(key) {
+    state.strat = key;
+    document.querySelectorAll("button[data-strat]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-strat") === key)); });
+    ["trunc","chunk","sum","stop","rag"].forEach(function (k) { document.getElementById("strat-" + k).hidden = k !== key; });
+  }
+
+  var TR_TEXT = "Always answer in three short bullet points using plain language for beginners. Now summarize why subword tokenization helps modern AI handle rare words, code, and typos smoothly.";
+  function renderTrunc() {
+    var words = TR_TEXT.split(" ");
+    var k = state.truncKeep;
+    document.getElementById("tr-keep-val").textContent = String(k);
+    document.getElementById("btn-tr-tail").setAttribute("aria-pressed", String(state.truncMode === "tail"));
+    document.getElementById("btn-tr-mid").setAttribute("aria-pressed", String(state.truncMode === "mid"));
+    if (state.truncMode === "tail") {
+      document.getElementById("tr-out").textContent = words.slice(0, k).join(" ") + (k < words.length ? " … [CUT]" : "");
+      document.getElementById("tr-note").innerHTML = k < words.length
+        ? "<strong>Risk:</strong> Dropping the end keeps your formatting rule, but cuts off the actual question the AI needs to answer!"
+        : "Full text fits inside budget—no words cut.";
+    } else {
+      var head = Math.ceil(k * 0.45), tail = k - head;
+      document.getElementById("tr-out").textContent = (k < words.length)
+        ? words.slice(0, head).join(" ") + " [… middle cut …] " + words.slice(-tail).join(" ")
+        : TR_TEXT;
+      document.getElementById("tr-note").innerHTML = "<strong>Safer:</strong> Keeping the start (rules) + end (question) preserves the core intent even under tight budgets.";
+    }
+  }
+
+  var CH_SRC = "Photosynthesis converts sunlight into stored chemical energy inside plant chloroplasts. Chlorophyll absorbs mostly blue and red wavelengths while reflecting green light back to our eyes. Carbon dioxide enters through tiny pores called stomata and combines with water to produce glucose sugars and oxygen gas.";
+  function renderChunk() {
+    var words = CH_SRC.split(" ");
+    var sz = state.chunkSize, ov = Math.min(state.chunkOv, sz - 2);
+    document.getElementById("ch-size-val").textContent = sz + " words";
+    document.getElementById("ch-ov-val").textContent = ov + " words";
+    var step = Math.max(1, sz - ov), chunks = [], start = 0;
+    while (start < words.length && chunks.length < 6) {
+      var end = Math.min(words.length, start + sz);
+      chunks.push({ start: start, end: end, words: words.slice(start, end) });
+      if (end >= words.length) break;
+      start += step;
+    }
+    document.getElementById("ch-grid").innerHTML = chunks.map(function (c, idx) {
+      var html = c.words.map(function (w, wi) {
+        var isOv = (idx > 0 && wi < ov) || (idx < chunks.length - 1 && wi >= c.words.length - ov && ov > 0);
+        return isOv ? '<span class="chunk-ov">' + esc(w) + '</span>' : esc(w);
+      }).join(" ");
+      return '<div class="chunk-card"><div class="box-title" style="margin-bottom:0.35rem;"><span>Chunk ' + (idx + 1) + '</span><span>' + c.words.length + ' words</span></div>' + html + '</div>';
+    }).join("");
+    document.getElementById("ch-note").innerHTML = ov === 0
+      ? "<strong>No overlap (0 words):</strong> A fact split right across two chunks loses context on both sides."
+      : "<strong>" + ov + "-word overlap (teal):</strong> Neighboring chunks share seam context so key relationships stay intact across splits.";
+  }
+
+  function renderSum() {
+    var hi = tokenize(document.getElementById("sum-hi-txt").textContent).length;
+    var lo = tokenize(document.getElementById("sum-lo-txt").textContent).length;
+    document.getElementById("sum-hi-tok").textContent = hi + " tokens";
+    document.getElementById("sum-lo-tok").textContent = lo + " tokens";
+    document.getElementById("sum-save-note").innerHTML = "<strong>Saved " + (hi - lo) + " tokens (−" + Math.round(((hi - lo) / hi) * 100) + "%!)</strong> with the exact same answer quality. Over 10,000 requests, filler phrasing adds up fast.";
+  }
+
+  var STOP_ORIG = "Do not mix bleach with ammonia before checking the safety label.";
+  var STOP_WORDS = ["do","not","with","before","the","a","an","is","for","of","to","in"];
+  function renderStop() {
+    document.getElementById("btn-stop-raw").setAttribute("aria-pressed", String(state.stopMode === "raw"));
+    document.getElementById("btn-stop-strip").setAttribute("aria-pressed", String(state.stopMode === "strip"));
+    document.getElementById("btn-stop-rewrite").setAttribute("aria-pressed", String(state.stopMode === "rewrite"));
+    var note = document.getElementById("stop-note");
+    if (state.stopMode === "raw") {
+      document.getElementById("stop-out").textContent = STOP_ORIG + "  (" + tokenize(STOP_ORIG).length + " tokens)";
+      note.className = "feedback info";
+      note.innerHTML = "<strong>Baseline:</strong> Clear, accurate, and unambiguous—try naive stop-word stripping next!";
+    } else if (state.stopMode === "strip") {
+      var stripped = STOP_ORIG.replace(/\./g, "").split(" ").filter(function (w) { return STOP_WORDS.indexOf(w.toLowerCase()) === -1; }).join(" ");
+      document.getElementById("stop-out").textContent = stripped + "  (" + tokenize(stripped).length + " tokens)";
+      note.className = "feedback err";
+      note.innerHTML = "<strong>Dangerous bug!</strong> Removing “not” and “before” literally flipped the safety warning into <em>“mix bleach ammonia checking safety label”</em>. Never blindly strip stop words from LLM prompts!";
+    } else {
+      var rw = "Never mix bleach and ammonia; check label first.";
+      document.getElementById("stop-out").textContent = rw + "  (" + tokenize(rw).length + " tokens)";
+      note.className = "feedback ok";
+      note.innerHTML = "<strong>Smart rewrite:</strong> Shorter <em>and</em> preserves 100% of the critical safety meaning.";
+    }
+  }
+
+  var RAG_TEXT = {
+    facts: "<strong>Use RAG (Retrieval-Augmented Generation):</strong> Split the 500-page manual into overlapping chunks, store embeddings, and pull only the top 3–5 relevant paragraphs into each prompt. Keeps tokens small and answers fresh &amp; citable.",
+    style: "<strong>Use Fine-Tuning / LoRA:</strong> When the model needs a consistent grading rubric, tone, or custom JSON format on thousands of requests, fine-tuning bakes those rules into the weights so your system prompt stays tiny.",
+    both: "<strong>Use Hybrid (RAG + Fine-Tuning):</strong> Fine-tune for reliable bedside tone and format, while using RAG to retrieve current hospital policies and citations accurately."
+  };
+  function renderRag() {
+    document.querySelectorAll("button[data-rag]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-rag") === state.ragPick)); });
+    document.getElementById("rag-out").innerHTML = RAG_TEXT[state.ragPick];
+  }
+
+  /* ========= CH 7: QUIZ ========= */
+  var QUIZ = [
+    { q: "In a modern BPE tokenizer, how is a leading space inside “The sun rises” usually handled?", opts: ["Counted as a separate space token every time", "Attached to the front of the word right after it (“·sun”)", "Deleted before tokenization", "Converted to a newline"], ans: 1, why: "Modern BPE attaches leading spaces to the following word so common phrases stay compact." },
+    { q: "Why do LLMs sometimes miscount the letter ‘r’ in “strawberry”?", opts: ["They receive integer token IDs like [straw, berry] instead of single letters", "Their context window is too small for 10 letters", "The letter ‘r’ is a stop word", "They ignore vowels during training"], ans: 0, why: "Tokenizers hide individual characters inside fused subword IDs until the model explicitly spells them out." },
+    { q: "What happens when a long conversation exceeds the model’s context window?", opts: ["The model buys extra RAM automatically", "Oldest unpinned messages slide out and are no longer seen", "The model switches to character-by-character mode", "All future answers become faster"], ans: 1, why: "The context window is a hard ceiling; unpinned old turns drop out of view." },
+    { q: "Where should you place your most important instruction inside a very long prompt?", opts: ["Buried right in the exact middle", "Inside a pinned start (System Prompt) or repeated at the end", "Deleted to save stop words", "Inside a JSON comment block"], ans: 1, why: "Recall follows a U-curve ('Lost in the Middle'), so start and end positions are attended to most reliably." },
+    { q: "Why are output (completion) tokens typically billed higher than input tokens?", opts: ["Output tokens use larger fonts", "Output must be generated sequentially one token at a time instead of in parallel", "Input tokens are free in every model", "Output tokens always translate to English first"], ans: 1, why: "Prompt prefill runs in parallel, whereas decode predicts one dependent token per step." },
+    { q: "Which strategy is best for summarizing a 50-page open-source textbook without losing facts at paragraph boundaries?", opts: ["Delete the last 40 pages (naive truncation)", "Strip out stop words like ‘not’ and ‘before’", "Chunk the book with word overlap between chunks", "Train a brand-new model from scratch"], ans: 2, why: "Chunking with overlap keeps the entire book within budget without slicing facts in half." }
+  ];
+  function renderQuiz() {
+    var html = QUIZ.map(function (item, qi) {
+      var picked = state.quiz[qi];
+      var opts = item.opts.map(function (o, oi) {
+        var cls = "q-opt";
+        if (state.quizScored) {
+          if (oi === item.ans) cls += " is-right";
+          else if (picked === oi) cls += " is-wrong";
+        }
+        return '<button type="button" class="' + cls + '" data-quiz-q="' + qi + '" data-quiz-c="' + oi + '" aria-pressed="' + (picked === oi) + '">' + String.fromCharCode(65 + oi) + ') ' + esc(o) + '</button>';
+      }).join("");
+      var fb = "";
+      if (state.quizScored) {
+        var ok = picked === item.ans;
+        fb = '<div class="feedback ' + (ok ? "ok" : "err") + '" style="margin-top:0.65rem; font-size:0.86rem;"><strong>' + (ok ? "Correct!" : "Review:") + '</strong> ' + esc(item.why) + '</div>';
+      }
+      return '<div class="q-block"><div style="font-weight:700;">' + (qi + 1) + '. ' + esc(item.q) + '</div><div class="q-opts">' + opts + '</div>' + fb + '</div>';
+    }).join("");
+    document.getElementById("quiz-container").innerHTML = html;
+
+    var rev = document.getElementById("quiz-review");
+    var qm = document.getElementById("quiz-meta");
+    if (!state.quizScored) {
+      document.getElementById("quiz-score").textContent = "— / " + QUIZ.length;
+      document.getElementById("quiz-sub").textContent = Object.keys(state.quiz).length + " of " + QUIZ.length + " answered.";
+      if (qm) qm.textContent = "Not scored";
+      rev.hidden = true;
+    } else {
+      var score = 0;
+      QUIZ.forEach(function (q, i) { if (state.quiz[i] === q.ans) score++; });
+      document.getElementById("quiz-score").textContent = score + " / " + QUIZ.length;
+      document.getElementById("quiz-sub").textContent = score === QUIZ.length ? "Perfect score!" : "Review the explanations below for any missed items.";
+      if (qm) qm.textContent = score + " / " + QUIZ.length;
+      rev.hidden = false;
+      rev.className = "feedback " + (score >= 5 ? "ok" : "info");
+      rev.innerHTML = "<strong>Final result: " + score + " / " + QUIZ.length + ".</strong> " + (score >= 5 ? "You’ve mastered how tokens, BPE, and context windows shape modern LLMs." : "Try revisiting Chapters 2, 4, or 6 to lock down any tricky concepts.");
+    }
+  }
+
+  /* ========= EVENTS ========= */
+  document.addEventListener("click", function (ev) {
+    var t = ev.target;
+    if (!t || typeof t.closest !== "function") return;
+    if (t.closest("#btn-theme-quick")) { state.theme = state.theme === "dark" ? "light" : "dark"; applyPrefs(); return; }
+    if (t.closest("#btn-access-toggle")) {
+      var panel = document.getElementById("access-panel"), btn = document.getElementById("btn-access-toggle");
+      var open = panel.hidden; panel.hidden = !open; btn.setAttribute("aria-expanded", String(open)); return;
+    }
+    var th = t.closest("button[data-theme]"); if (th) { state.theme = th.getAttribute("data-theme"); applyPrefs(); return; }
+    var sz = t.closest("button[data-size]"); if (sz) { state.size = sz.getAttribute("data-size"); applyPrefs(); return; }
+    var sp = t.closest("button[data-space]"); if (sp) { state.space = sp.getAttribute("data-space"); applyPrefs(); return; }
+    var mo = t.closest("button[data-motion]"); if (mo) { state.motion = mo.getAttribute("data-motion"); applyPrefs(); return; }
+
+    var tb = t.closest("button[data-tab]"); if (tb) { setTab(Number(tb.getAttribute("data-tab")), false); return; }
+    var jb = t.closest("button[data-jump]"); if (jb) { setTab(Number(jb.getAttribute("data-jump")), true); return; }
+
+    var hb = t.closest("button[data-hero]"); if (hb) { renderHero(Number(hb.getAttribute("data-hero"))); return; }
+    var tp = t.closest("button[data-tok-preset]"); if (tp) { document.getElementById("tok-input").value = TOK_PRESETS[tp.getAttribute("data-tok-preset")] || ""; renderTokenizer(); return; }
+    if (t.closest("#btn-tok-ids")) { state.showIds = !state.showIds; renderTokenizer(); return; }
+    if (t.closest("#btn-tok-spaces")) { state.showSpaces = !state.showSpaces; renderTokenizer(); return; }
+    if (t.closest("#btn-tok-clear")) { document.getElementById("tok-input").value = ""; renderTokenizer(); return; }
+
+    if (t.closest("#btn-bpe-step")) { bpeStepOnce(); return; }
+    if (t.closest("#btn-bpe-all")) { while (bpe.step < BPE_MAX) bpeStepOnce(); return; }
+    if (t.closest("#btn-bpe-reset")) { bpeReset(); return; }
+
+    var qw = t.closest("button[data-qword]"); if (qw) { state.qWord = qw.getAttribute("data-qword"); renderQuirks(); return; }
+    if (t.closest("#btn-qview-llm")) { state.qView = "llm"; renderQuirks(); return; }
+    if (t.closest("#btn-qview-human")) { state.qView = "human"; renderQuirks(); return; }
+    var qm = t.closest("button[data-qmath]"); if (qm) { state.qMath = qm.getAttribute("data-qmath"); renderQuirks(); return; }
+    if (t.closest("#btn-json-pretty")) { state.jsonPretty = true; renderQuirks(); return; }
+    if (t.closest("#btn-json-min")) { state.jsonPretty = false; renderQuirks(); return; }
+
+    var cp = t.closest("button[data-ctx-part]"); if (cp) { ctxSetPart(Number(cp.getAttribute("data-ctx-part"))); return; }
+    if (t.closest("#btn-ctx-add")) {
+      var nextIdx = ctxState.turns.length - 1;
+      if (nextIdx < CTX_SCRIPT.length) { ctxState.turns.push(CTX_SCRIPT[nextIdx]); renderCtx(); }
+      return;
+    }
+    if (t.closest("#btn-ctx-pin")) { state.ctxPinned = !state.ctxPinned; renderCtx(); return; }
+    if (t.closest("#btn-ctx-reset")) { ctxReset(); return; }
+    var mp = t.closest("button[data-mid]"); if (mp) { state.midPos = mp.getAttribute("data-mid"); renderMidCurve(); ctxSetPart(4); return; }
+
+    var tr = t.closest("button[data-tier]"); if (tr) { state.costTier = tr.getAttribute("data-tier"); renderCost(); return; }
+
+    var st = t.closest("button[data-strat]"); if (st) { setStrat(st.getAttribute("data-strat")); return; }
+    if (t.closest("#btn-tr-tail")) { state.truncMode = "tail"; renderTrunc(); return; }
+    if (t.closest("#btn-tr-mid")) { state.truncMode = "mid"; renderTrunc(); return; }
+    if (t.closest("#btn-stop-raw")) { state.stopMode = "raw"; renderStop(); return; }
+    if (t.closest("#btn-stop-strip")) { state.stopMode = "strip"; renderStop(); return; }
+    if (t.closest("#btn-stop-rewrite")) { state.stopMode = "rewrite"; renderStop(); return; }
+    var rp = t.closest("button[data-rag]"); if (rp) { state.ragPick = rp.getAttribute("data-rag"); renderRag(); return; }
+
+    var qc = t.closest("button[data-quiz-q]");
+    if (qc) { state.quiz[Number(qc.getAttribute("data-quiz-q"))] = Number(qc.getAttribute("data-quiz-c")); state.quizScored = false; renderQuiz(); return; }
+    if (t.closest("#btn-score-quiz")) { state.quizScored = true; renderQuiz(); return; }
+    if (t.closest("#btn-clear-quiz")) { state.quiz = {}; state.quizScored = false; renderQuiz(); return; }
+  });
+
+  document.addEventListener("keydown", function (ev) {
+    var t = ev.target;
+    if (!t || !t.classList || !t.classList.contains("tab-btn")) return;
+    var cur = Number(t.getAttribute("data-tab"));
+    var next = ev.key === "ArrowRight" ? (cur + 1) % 7 : ev.key === "ArrowLeft" ? (cur + 6) % 7 : ev.key === "Home" ? 0 : ev.key === "End" ? 6 : null;
+    if (next !== null) { ev.preventDefault(); setTab(next, false); var nb = document.getElementById("tab-" + next); if (nb) nb.focus(); }
+  });
+
+  document.getElementById("tok-input").addEventListener("input", renderTokenizer);
+  ["s-sys","s-doc","s-usr","s-out","s-rsn"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", renderCost);
+  });
+  document.getElementById("tr-keep").addEventListener("input", function (e) { state.truncKeep = Number(e.target.value); renderTrunc(); });
+  document.getElementById("ch-size").addEventListener("input", function (e) { state.chunkSize = Number(e.target.value); renderChunk(); });
+  document.getElementById("ch-ov").addEventListener("input", function (e) { state.chunkOv = Number(e.target.value); renderChunk(); });
+
+  /* ========= INIT ========= */
+  applyPrefs();
+  renderHero(0);
+  renderTokenizer();
+  bpeReset();
+  renderQuirks();
+  renderLangTax();
+  ctxReset();
+  renderCost();
+  setStrat("trunc");
+  renderTrunc();
+  renderChunk();
+  renderSum();
+  renderStop();
+  renderRag();
+  renderQuiz();
+  setTab(0, false);
+})();
+</script>
+</body>
+</html>
