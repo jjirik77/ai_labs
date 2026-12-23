@@ -1,6 +1,6 @@
 # AI Concept Labs
 
-Interactive study tools on how AI works: an overview of AI, computer vision, image processing, OCR, AI ethics, and tokens and context windows.
+Interactive study tools on how AI works: an overview of AI, tokens and context windows, computer vision from pixels to OCR, and AI ethics.
 
 **Open the site:** https://jjirik77.github.io/ai_labs/
 
@@ -8,15 +8,13 @@ Interactive study tools on how AI works: an overview of AI, computer vision, ima
 |---|---|
 | Audience | Students |
 | Format | Labs |
-| Pages | 6 |
+| Pages | 4 |
 
 ## Pages
 
 - [Overview of Artificial Intelligence](https://jjirik77.github.io/ai_labs/ai_overview.html)
 - [AI Tokens & Context Windows](https://jjirik77.github.io/ai_labs/ai_tokens.html)
-- [ML for Computer Vision](https://jjirik77.github.io/ai_labs/computer_vision.html)
-- [Image Processing Explorer](https://jjirik77.github.io/ai_labs/image_processing.html)
-- [OCR Study Tool](https://jjirik77.github.io/ai_labs/ocr.html)
+- [Computer Vision: Pixels to OCR](https://jjirik77.github.io/ai_labs/ocr.html)
 - [AI Ethics Learning Tool](https://jjirik77.github.io/ai_labs/ai_ethics.html)
 
 ## How to use
