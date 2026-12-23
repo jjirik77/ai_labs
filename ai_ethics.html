@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Anatomy of an AI Decision: an AI ethics lab</title>
+<title>AI Ethics: The Cost of an AI Decision</title>
 <style>
 /* Extracted from Night Shift (soc.html): shared house style */
 
@@ -255,7 +255,7 @@ dialog.src .sb p{margin:0 0 8px}
 .story{margin:10px 6px 10px}
 
 /* ===== lab ===== */
-/* ===== Anatomy of an AI Decision (prefix ae-) ===== */
+/* ===== AI Ethics: The Cost of an AI Decision (prefix ae-) ===== */
 .ae{--paper:#fbfaf7;--pline:#e4e0d6;--acc-l:color-mix(in srgb,var(--acc) 18%,#fff);--acc-m:color-mix(in srgb,var(--acc) 45%,#fff);--acc-d:color-mix(in srgb,var(--acc) 62%,#1c1917);
   --serif:Georgia,'Iowan Old Style','Times New Roman',serif;display:flex;flex-direction:column;flex:1;min-height:0}
 .ae .labhead{min-height:44px}
@@ -814,9 +814,9 @@ function boot() {
   show(MODULES.some(m => m.id === h) ? h : ST.cur);
 }
 
-// title: Anatomy of an AI Decision: an AI ethics lab
+// title: AI Ethics: The Cost of an AI Decision
 LAB = {
-  key: 'ai-ethics-anatomy-v1', name: 'Anatomy of an AI Decision', emo: '🔬', g: '#6366f1', brand: 'AI Concept Labs',
+  key: 'ai-ethics-anatomy-v1', name: 'AI Ethics: The Cost of an AI Decision', emo: '🔬', g: '#6366f1', brand: 'AI Concept Labs',
   story: 'You are an <b>AI auditor</b> at Harbor View High. Find where school AI systems can cause harm, then fix them.',
   note: 'Harbor View High, its apps, people and simulator data are fictional.',
   sources: `<p>Real cases and numbers in this lab were checked in December 2026. Laws and court cases change, so check for newer facts before you teach. All simulator data, schools, apps and people are fictional: the numbers are made up, the arithmetic is real.</p>
@@ -1645,7 +1645,7 @@ MODULES.push({
 /* ===== Summary ===== */
 const AESUM = summaryModule({
   heading: 'Your audit summary',
-  reportTitle: 'Anatomy of an AI Decision: my audit',
+  reportTitle: 'My AI decision audit',
   memo: mo('"Good audit work. Write a short reflection, sign your summary, and save it as a PDF if your instructor asks."'),
   prompt: 'Which part of a school AI tool worries you most, and what one fix would you ask for? Why?',
   takeaways: [
